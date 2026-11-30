@@ -4,38 +4,36 @@
 
 # helper type alias
 const Len{T} = Quantity{T,u"𝐋"}
+const Area{T} = Quantity{T,u"𝐋^2"}
 const Met{T} = Quantity{T,u"𝐋",typeof(u"m")}
 const Deg{T} = Quantity{T,NoDims,typeof(u"°")}
 
 """
     aslen(x)
 
-Adds meter unit if the argument is not a quantity
-with length unit, otherwise, returns `x` as is.
+Returns `x` with length unit. Raw numbers are converted to meters.
 """
 aslen(x::Len) = x
 aslen(x::Number) = x * u"m"
 aslen(::Quantity) = throw(ArgumentError("invalid length unit"))
 
 """
+    asarea(x)
+
+Returns `x` with area unit. Raw numbers are converted to square meters.
+"""
+asarea(x::Area) = x
+asarea(x::Number) = x * u"m^2"
+asarea(::Quantity) = throw(ArgumentError("invalid area unit"))
+
+"""
     asdeg(x)
 
-Adds degree unit if the argument is not a quantity
-with angle unit, otherwise, returns `x` as is.
+Returns `x` with degree unit. Raw numbers are converted to degrees.
 """
 asdeg(x::Deg) = x
 asdeg(x::Number) = x * u"°"
 asdeg(::Quantity) = throw(ArgumentError("invalid angle unit"))
-
-"""
-    asarea(x)
-
-Adds square meter unit if the argument is not a quantity
-with area unit, otherwise, returns `x` as is.
-"""
-asarea(x::Quantity{<:Any,u"𝐋^2"}) = x
-asarea(x::Number) = x * u"m^2"
-asarea(::Quantity) = throw(ArgumentError("invalid area unit"))
 
 """
     aslentype(T)
