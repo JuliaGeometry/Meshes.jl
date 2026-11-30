@@ -296,6 +296,21 @@ end
   quad3 = Quadrangle(cart(1, 1), cart(2, 1), cart(2, 2), cart(1, 2))
   mesh = merge(discretize(quad1), discretize(quad3)) |> Repair(0)
   @test_throws AssertionError refine(mesh, DelaunayRefinement())
+  points = cart.([(0, 0), (2, 0), (4, 0), (4, 4), (0, 4), (1, 2), (3, 2)])
+  connec = connect.([(1, 2, 6), (2, 3, 7), (3, 4, 7), (4, 5, 6), (4, 6, 7), (5, 1, 6)])
+  @test_throws AssertionError refine(SimpleMesh(points, connec), DelaunayRefinement())
+
+  # separate pieces with different orientations
+  points = cart.([(0, 0), (1, 0), (0, 1), (5, 5), (7, 5), (5, 7)])
+  mesh = SimpleMesh(points, connect.([(1, 2, 3), (4, 6, 5)]))
+  rmesh = refine(mesh, DelaunayRefinement(StableRNG(123), maxarea=T(0.1)))
+  @test all(t -> area(t) ≤ T(0.1) * u"m^2", rmesh)
+  @test sum(area, rmesh) ≈ sum(area, mesh)
+
+  # the mesh must have a boundary
+  points = vec([cart(i, j) for i in 0:2, j in 0:2])
+  mesh = SimpleMesh(points, GridTopology((3, 3), (true, true)))
+  @test_throws AssertionError refine(mesh, DelaunayRefinement())
 
   # units of the constraints
   method = DelaunayRefinement(minangle=T(20), maxarea=T(2))

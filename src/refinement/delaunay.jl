@@ -57,24 +57,25 @@ function refine(mesh, method::DelaunayRefinement)
   SimpleMesh(newpoints, connec)
 end
 
-# closed curves of vertex indices along the boundary of a mesh, counter-clockwise
+# closed curves of vertex indices along the boundary of a triangle mesh, counter-clockwise
 # around the domain and clockwise around holes, the outer curve first
 function _boundarycurves(mesh)
-  bound = boundary(mesh)
-  brings = bound isa Multi ? parent(bound) : [bound]
+  points = vertices(mesh)
 
-  # the outer curve encloses the holes, so it has the largest area
-  curves = sort(brings, by=r -> measure(Pgon(r)), rev=true)
-  outer = first(curves)
-
-  # a curve outside of the outer one bounds another piece of the mesh
-  insideouter(r) = all(v -> sideof(v, outer) ≠ OUT, eachvertex(r))
-  assertion(all(insideouter, curves[2:end]), "DelaunayRefinement needs a mesh with a single outer boundary")
-
-  index = Dict(v => i for (i, v) in enumerate(vertices(mesh)))
-  map(enumerate(curves)) do (i, r)
-    ring = orientation(r) == (isone(i) ? CCW : CW) ? r : reverse(r)
-    inds = [index[v] for v in eachvertex(ring)]
-    [inds; first(inds)]
+  # the boundary has the orientation of the triangles
+  connec = map(elements(topology(mesh))) do elem
+    i, j, k = indices(elem)
+    isnegative(signarea(points[i], points[j], points[k])) ? connect((i, k, j)) : connect((i, j, k))
   end
+  bound = boundary(SimpleMesh(points, connec))
+  assertion(!isnothing(bound), "DelaunayRefinement needs a mesh with a boundary")
+
+  rings = bound isa Multi ? parent(bound) : [bound]
+  index = Dict(p => i for (i, p) in enumerate(points))
+  curves = [[index[p] for p in eachvertex(r)] for r in rings]
+  assertion(allunique(Iterators.flatten(curves)), "DelaunayRefinement needs a boundary that does not touch itself")
+
+  # the outer curve has the largest area
+  sarea(r) = orientation(r) == CCW ? measure(Pgon(r)) : -measure(Pgon(r))
+  [[c; first(c)] for c in curves[sortperm(rings, by=sarea, rev=true)]]
 end
