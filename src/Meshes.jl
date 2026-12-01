@@ -20,10 +20,9 @@ using Rotations: Rotation, QuatRotation, Angle2d
 using Rotations: rotation_between
 using NearestNeighbors: KDTree, BallTree
 using NearestNeighbors: nn, knn, inrange
-using DelaunayTriangulation: triangulate, voronoi
-using DelaunayTriangulation: each_solid_triangle
-using DelaunayTriangulation: get_polygons
-using DelaunayTriangulation: get_polygon_points
+using DelaunayTriangulation: triangulate, voronoi, refine!
+using DelaunayTriangulation: each_solid_vertex, each_solid_triangle
+using DelaunayTriangulation: get_polygons, get_polygon_points, get_point, getxy
 using StatsBase: AbstractWeights, Weights, quantile
 using TiledIteration: TileIterator
 using ScopedValues: ScopedValue
@@ -611,6 +610,7 @@ export
   CatmullClarkRefinement,
   RegularRefinement,
   MaxLengthRefinement,
+  DelaunayRefinement,
   refine,
   refinemaxlen,
 
