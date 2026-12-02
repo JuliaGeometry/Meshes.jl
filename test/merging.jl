@@ -19,4 +19,8 @@
   m = merge(m1, m2)
   @test m isa Mesh
   @test eltype(m) <: Ngon
+
+  m = reduce(merge, [m1, m2, m1])
+  @test vertices(m) == [vertices(m1); vertices(m2); vertices(m1)]
+  @test collect(elements(topology(m))) == [connect((1, 2, 3)), connect((4, 5, 6, 7)), connect((8, 9, 10))]
 end
