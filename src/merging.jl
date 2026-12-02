@@ -3,37 +3,18 @@
 # ------------------------------------------------------------------
 
 """
-    merge(object₁, object₂)
+    merge(object₁, object₂, ...)
 
-Merge `object₁` with `object₂`, i.e. concatenate
-the vertices and adjust the connectivities accordingly.
+Merge the objects into a single object.
+
+Meshes are merged into a single mesh, i.e. the vertices
+are concatenated and the connectivities are adjusted
+accordingly. Geometries are merged into a `Multi`
+geometry. Geometries are discretized before they are
+merged with meshes. A single object is returned as is.
 """
-function Base.merge(m₁::Mesh, m₂::Mesh)
-  v₁ = vertices(m₁)
-  v₂ = vertices(m₂)
-  t₁ = topology(m₁)
-  t₂ = topology(m₂)
-
-  # concatenate vertices
-  points = [v₁; v₂]
-
-  # concatenate connectivities
-  offset = length(v₁)
-  connec₁ = collect(elements(t₁))
-  connec₂ = map(elements(t₂)) do e
-    PL = pltype(e)
-    c = indices(e)
-    c′ = ntuple(i -> c[i] + offset, length(c))
-    connect(c′, PL)
-  end
-  connec = [connec₁; connec₂]
-
-  SimpleMesh(points, connec)
-end
-
-# merge all meshes at once, pairwise merges copy the result again at each step
-function Base.reduce(::typeof(merge), meshes::AbstractVector{<:Mesh})
-  length(meshes) < 2 && return foldl(merge, meshes)
+function Base.merge(m₁::Mesh, m₂::Mesh, ms::Mesh...)
+  meshes = [m₁, m₂, ms...]
 
   # concatenate vertices
   points = reduce(vcat, [vertices(m) for m in meshes])
@@ -53,14 +34,12 @@ function Base.reduce(::typeof(merge), meshes::AbstractVector{<:Mesh})
   SimpleMesh(points, connec)
 end
 
-Base.merge(g::Geometry, m::Mesh) = merge(discretize(g), m)
+Base.merge(g₁::Geometry, g₂::Geometry, gs::Geometry...) = Multi(reduce(vcat, [_parts(g) for g in [g₁, g₂, gs...]]))
 
-Base.merge(m::Mesh, g::Geometry) = merge(m, discretize(g))
+Base.merge(o₁::Union{Geometry,Mesh}, o₂::Union{Geometry,Mesh}, os::Union{Geometry,Mesh}...) =
+  merge(map(discretize, [o₁, o₂, os...])...)
 
-Base.merge(g₁::Geometry, g₂::Geometry) = Multi([g₁, g₂])
+Base.merge(object::Union{Geometry,Mesh}) = object
 
-Base.merge(m₁::Multi, m₂::Multi) = Multi([parent(m₁); parent(m₂)])
-
-Base.merge(m::Multi, g::Geometry) = Multi([parent(m); g])
-
-Base.merge(g::Geometry, m::Multi) = Multi([g; parent(m)])
+_parts(m::Multi) = parent(m)
+_parts(g::Geometry) = [g]
