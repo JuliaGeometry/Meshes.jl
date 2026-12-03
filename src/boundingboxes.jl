@@ -66,10 +66,10 @@ function boundingbox(s::Sphere)
 end
 
 function boundingbox(c::Circle)
-  pl = plane(c)
   p = center(c)
-  r = abs(ustrip(unit(lentype(c)), radius(c)))
-  r⃗ = r * hypot.(pl.u, pl.v)
+  u = c(0) - p
+  v = c(1//4) - p
+  r⃗ = hypot.(u, v)
   Box(p - r⃗, p + r⃗)
 end
 
