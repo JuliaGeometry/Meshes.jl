@@ -7,12 +7,9 @@ function intersection(f, multi::Multi, geom::Geometry)
 
   # bounding-box prefilter
   geombox = boundingbox(geom)
-  overlaps = map(geoms) do geomᵢ
+  candidates = Iterators.filter(geoms) do geomᵢ
     intersects(boundingbox(geomᵢ), geombox)
   end
-
-  # filter out for sure non-intersecting results
-  candidates = geoms[overlaps]
 
   # intersect each candidate geometry
   inter = map(candidates) do geomᵢ
@@ -31,15 +28,15 @@ function intersection(f, multi::Multi, geom::Geometry)
   end
 end
 
-function intersection(f, multi₁::Multi, multi2::Multi)
+function intersection(f, multi₁::Multi, multi₂::Multi)
   geoms₁ = parent(multi₁)
-  geoms₂ = parent(multi2)
+  geoms₂ = parent(multi₂)
 
   # bounding-box prefilter
-  overlaps = [
+  overlaps = (
     (i, j) for i in eachindex(geoms₁) for
     j in eachindex(geoms₂) if intersects(boundingbox(geoms₁[i]), boundingbox(geoms₂[j]))
-  ]
+  )
 
   # intersect each candidate geometry
   inter = map(overlaps) do (i, j)

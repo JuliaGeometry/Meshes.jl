@@ -1658,11 +1658,11 @@ end
           Pgon(cart(1.0, 0.5), cart(1.0, 1.0), cart(0.5, 1.0), cart(0.5, 0.5)),
           Pgon(cart(1.0, 1.5), cart(1.0, 1.0), cart(1.5, 1.0), cart(1.5, 1.5))
         ])
-  for (a, b) in ((m3, m4), (m4, m3))
-    inter = a ∩ b
-    @test inter isa MultiPolygon
-    @test boundingbox.(parent(inter)) == [Box(cart(0.5, 0.5), cart(1, 1)), Box(cart(1, 1), cart(1.5, 1.5))]
-  end
+  @test m3 ∩ m4 isa MultiPolygon
+  @test m4 ∩ m3 isa MultiPolygon
+  @test boundingbox.(parent(m3 ∩ m4)) ==
+        boundingbox.(parent(m4 ∩ m3)) ==
+        [Box(cart(0.5, 0.5), cart(1, 1)), Box(cart(1, 1), cart(1.5, 1.5))]
   @test isnothing(m3 ∩ Multi([q4]))
 
   # overlapping boxes with disjoint polygons
