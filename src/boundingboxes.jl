@@ -39,11 +39,48 @@ function boundingbox(r::Ray)
   Box(withcrs(r, l), withcrs(r, u))
 end
 
+function boundingbox(l::Line)
+  lower(p, v) = iszero(v) ? p : typemin(p)
+  upper(p, v) = iszero(v) ? p : typemax(p)
+  p = l(0)
+  v = l(1) - p
+  lo = lower.(to(p), v)
+  hi = upper.(to(p), v)
+  Box(withcrs(l, lo), withcrs(l, hi))
+end
+
+function boundingbox(pl::Plane)
+  lower(p, u, v) = iszero(u) && iszero(v) ? p : typemin(p)
+  upper(p, u, v) = iszero(u) && iszero(v) ? p : typemax(p)
+  p = pl(0, 0)
+  u = pl(1, 0) - p
+  v = pl(0, 1) - p
+  lo = lower.(to(p), u, v)
+  hi = upper.(to(p), u, v)
+  Box(withcrs(pl, lo), withcrs(pl, hi))
+end
+
 function boundingbox(s::Sphere)
   c = center(s)
   r = radius(s)
   r⃗ = Vec(ntuple(i -> r, embeddim(s)))
   Box(c - r⃗, c + r⃗)
+end
+
+function boundingbox(c::Circle)
+  p = center(c)
+  u = c(0) - p
+  v = c(1//4) - p
+  r⃗ = hypot.(u, v)
+  Box(p - r⃗, p + r⃗)
+end
+
+function boundingbox(e::Ellipsoid)
+  p = center(e)
+  a, b, c = radii(e)
+  R = rotation(e)
+  h = Vec(ntuple(i -> sqrt((R[i, 1] * a)^2 + (R[i, 2] * b)^2 + (R[i, 3] * c)^2), 3))
+  Box(p - h, p + h)
 end
 
 function boundingbox(c::CylinderSurface)
@@ -59,6 +96,8 @@ function boundingbox(c::ConeSurface)
   ps = [c(u, v) for (u, v) in Iterators.product(us, vs)]
   boundingbox([ps; apex(c)])
 end
+
+boundingbox(f::FrustumSurface) = boundingbox((bottom(f), top(f)))
 
 function boundingbox(p::Paraboloid)
   v = apex(p)
