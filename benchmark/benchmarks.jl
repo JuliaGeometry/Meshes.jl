@@ -103,8 +103,8 @@ SUITE["intersection"] = BenchmarkGroup()
 
 SUITE["intersection"]["ray-triangle"] = @benchmarkable intersection($ray, $tri)
 
-SUITE["intersection"]["multi-multi-sparse"] = @benchmarkable intersection($multi1, $multi2)
-SUITE["intersection"]["multi-polygon-sparse"] = @benchmarkable intersection($multi1, $poly3)
+SUITE["intersection"]["multi-polygon"] = @benchmarkable intersection($multi1, $poly3)
+SUITE["intersection"]["multi-multi"] = @benchmarkable intersection($multi1, $multi2)
 
 # ---------
 # DISTANCE
