@@ -52,9 +52,11 @@ end
 function boundingbox(pl::Plane)
   lower(p, u, v) = iszero(u) && iszero(v) ? p : typemin(p)
   upper(p, u, v) = iszero(u) && iszero(v) ? p : typemax(p)
-  p = to(pl(0, 0))
-  lo = lower.(p, pl.u, pl.v)
-  hi = upper.(p, pl.u, pl.v)
+  p = pl(0, 0)
+  u = pl(1, 0) - p
+  v = pl(0, 1) - p
+  lo = lower.(to(p), u, v)
+  hi = upper.(to(p), u, v)
   Box(withcrs(pl, lo), withcrs(pl, hi))
 end
 
