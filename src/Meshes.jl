@@ -610,7 +610,6 @@ export
   CatmullClarkRefinement,
   RegularRefinement,
   MaxLengthRefinement,
-  DelaunayRefinement,
   refine,
   refinemaxlen,
 
