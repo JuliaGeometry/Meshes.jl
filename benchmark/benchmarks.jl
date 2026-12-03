@@ -13,6 +13,9 @@ ring1 = Ring([sphere(t) for t in range(0.1, 1.0, length=5)])
 ring2 = Ring([sphere(t) for t in range(0.1, 1.0, length=1500)])
 poly1 = Pgon([sphere(t) for t in 0.1:0.1:1.0])
 poly2 = Pgon([sphere(t) + Vec(1, 0) for t in 0.1:0.1:1.0])
+poly3 = Pgon((3.5, 0.25), (4.5, 0.25), (4.5, 1.25), (3.5, 1.25))
+multi1 = Multi([Pgon((3i, 0), (3i+1, 0), (3i+1, 1), (3i, 1)) for i in 1:32])
+multi2 = Multi([Pgon((3i + 0.5, 0.25), (3i + 1.5, 0.25), (3i+1.5, 1.25), (3i + 0.5, 1.25)) for i in 1:32])
 grid = CartesianGrid(100, 100)
 mesh = discretize(Sphere((0, 0, 0), 1))
 ray = Ray((-1, -1, -1), (0, 0, 1))
@@ -99,6 +102,9 @@ SUITE["intersects"]["triangle-tetrahedron"] = @benchmarkable intersects($tri, $t
 SUITE["intersection"] = BenchmarkGroup()
 
 SUITE["intersection"]["ray-triangle"] = @benchmarkable intersection($ray, $tri)
+
+SUITE["intersection"]["multi-multi-sparse"] = @benchmarkable intersection($multi1, $multi2)
+SUITE["intersection"]["multi-polygon-sparse"] = @benchmarkable intersection($multi1, $poly3)
 
 # ---------
 # DISTANCE
