@@ -94,7 +94,7 @@ intersection method. For an unsupported pair, the argument-swapping
 fallback can repeatedly reverse the arguments and eventually raise a
 `StackOverflowError`. In particular, the intersection of a two-dimensional
 `Box` and `Ball` is not implemented directly. For a `Ball`, sampling its
-boundary and constructing a `PolyArea` provides a polygonal approximation
+boundary and constructing a `Pgon` provides a polygonal approximation
 that can be intersected with polygons such as the cells of a Cartesian grid.
 """
 intersection(f, g₁, g₂) = intersection(f, g₂, g₁)
