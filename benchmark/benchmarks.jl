@@ -143,4 +143,4 @@ SUITE["integration"]["tetrahedron"] = @benchmarkable integral(p -> 1, $tet)
 
 SUITE["centroid"] = BenchmarkGroup()
 
-SUITE["centroid"]["polyarea"] = @benchmarkable centroid($poly)
+SUITE["centroid"]["pgon"] = @benchmarkable centroid($poly)
