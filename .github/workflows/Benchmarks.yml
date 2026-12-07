@@ -1,9 +1,7 @@
 name: Benchmarks
 on:
-  pull_request_target:
+  pull_request:
     branches: [ master ]
-permissions:
-  pull-requests: write
 
 jobs:
   bench:
@@ -17,4 +15,4 @@ jobs:
       - uses: MilesCranmer/AirspeedVelocity.jl@action-v1
         with:
           julia-version: ${{ matrix.version }}
-          bench-on: ${{ github.event.pull_request.head.sha }}
+          job-summary: 'true'

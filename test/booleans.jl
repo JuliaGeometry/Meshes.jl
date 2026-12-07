@@ -1645,9 +1645,11 @@ end
   q1 = Quadrangle(cart(0, 0), cart(1, 0), cart(1, 1), cart(0, 1))
   q2 = Quadrangle(cart(1, 1), cart(2, 1), cart(2, 2), cart(1, 2))
   q3 = Quadrangle(cart(0.5, 0.5), cart(1.5, 0.5), cart(1.5, 1.5), cart(0.5, 1.5))
+  q4 = Quadrangle(cart(3, 3), cart(4, 3), cart(4, 4), cart(3, 4))
   m1 = Multi([q2, q3])
   m2 = Multi([q1, q3])
   m3 = Multi([q1, q2])
+  m4 = Multi([q3, q4])
   @test m1 ∩ q1 == q1 ∩ m1 == Pgon(cart(0.5, 1.0), cart(0.5, 0.5), cart(1.0, 0.5), cart(1.0, 1.0))
   @test m2 ∩ q2 == q2 ∩ m2 == Pgon(cart(1.5, 1.0), cart(1.5, 1.5), cart(1.0, 1.5), cart(1.0, 1.0))
   @test m3 ∩ q3 ==
@@ -1656,6 +1658,18 @@ end
           Pgon(cart(1.0, 0.5), cart(1.0, 1.0), cart(0.5, 1.0), cart(0.5, 0.5)),
           Pgon(cart(1.0, 1.5), cart(1.0, 1.0), cart(1.5, 1.0), cart(1.5, 1.5))
         ])
+  @test m3 ∩ m4 isa MultiPolygon
+  @test m4 ∩ m3 isa MultiPolygon
+  @test boundingbox.(parent(m3 ∩ m4)) ==
+        boundingbox.(parent(m4 ∩ m3)) ==
+        [Box(cart(0.5, 0.5), cart(1, 1)), Box(cart(1, 1), cart(1.5, 1.5))]
+  @test isnothing(m3 ∩ Multi([q4]))
+
+  # overlapping boxes with disjoint polygons
+  t1 = Triangle(cart(0, 0), cart(2, 0), cart(0, 2))
+  t2 = Triangle(cart(2, 2), cart(1, 2), cart(2, 1))
+  @test intersects(boundingbox(t1), boundingbox(t2))
+  @test isnothing(Multi([t1]) ∩ Multi([t2]))
 
   # a hole belongs to the innermost outer ring that contains it
   p1 = Pgon([cart.([(0, 0), (12, 0), (12, 12), (0, 12)]), cart.([(2, 2), (2, 10), (10, 10), (10, 2)])])
