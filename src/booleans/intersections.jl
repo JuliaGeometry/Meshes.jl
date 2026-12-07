@@ -86,8 +86,11 @@ end
 
 When a custom function `f` is used that reduces the number of
 return types, Julia is able to optimize the branches of the code
-and generate specialized code. This is not the case when
-`f === identity`.
+and generate specialized code. This is not the case when `f === identity`.
+
+For an unsupported pair of geometries or domains, the fallback will
+repeatedly reverse the arguments and eventually raise a stack overflow.
+Please open an issue if that is the case.
 """
 intersection(f, g₁, g₂) = intersection(f, g₂, g₁)
 intersection(g₁, g₂) = intersection(identity, g₁, g₂)
