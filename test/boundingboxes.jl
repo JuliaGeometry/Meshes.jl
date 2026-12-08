@@ -45,27 +45,27 @@
   @test @allocated(boundingbox(s)) < 50
 
   p = Plane(cart(1, 2, 3), vector(0, 0, 1))
-  b = Box(cart(-1, 0, 3), cart(3, 4, 3))
-  @test boundingbox(Circle(p, T(2))) == b
-  @test boundingbox(Disk(p, T(2))) == b
+  d = Disk(p, T(2))
+  c = Circle(p, T(2))
+  @test boundingbox(d) == boundingbox(c)
+  @test boundingbox(c) == Box(cart(-1, 0, 3), cart(3, 4, 3))
 
+  δ = √(T(2))
   p = Plane(cart(0, 0, 0), vector(1, 1, 0))
-  δ = sqrt(T(2))
-  b = Box(cart(-δ, -δ, -2), cart(δ, δ, 2))
-  @test boundingbox(Circle(p, T(2))) ≈ b
+  c = Circle(p, T(2))
+  @test boundingbox(c) ≈ Box(cart(-δ, -δ, -2), cart(δ, δ, 2))
 
-  p = Plane(cart(0, 0, 0), vector(0, 0, 1))
   δ = T(0.002)
-  b = Box(cart(-δ, -δ, 0), cart(δ, δ, 0))
-  @test boundingbox(Circle(p, T(2) * u"mm")) ≈ b
+  p = Plane(cart(0, 0, 0), vector(0, 0, 1))
+  c = Circle(p, T(2) * u"mm")
+  @test boundingbox(c) ≈ Box(cart(-δ, -δ, 0), cart(δ, δ, 0))
 
+  δ = √(T(13) / 2)
   p = cart(1, 2, 3)
-  radii = (T(3), T(2), T(1))
-  e = Ellipsoid(radii, p)
+  r = (T(3), T(2), T(1))
+  e = Ellipsoid(r, p)
   @test boundingbox(e) == Box(cart(-2, 0, 2), cart(4, 4, 4))
-
-  e = Ellipsoid(radii, p, RotZ(T(π / 4)))
-  δ = sqrt(T(13) / 2)
+  e = Ellipsoid(r, p, RotZ(T(π / 4)))
   @test boundingbox(e) ≈ Box(cart(1 - δ, 2 - δ, 2), cart(1 + δ, 2 + δ, 4))
 
   c = Cylinder(T(1))
@@ -84,11 +84,12 @@
   b = boundingbox(c)
   @test b == Box(cart(-1, -1, 0), cart(1, 1, 1))
 
-  bot = Disk(Plane(cart(1, 2, 3), vector(0, 0, 1)), T(2))
-  top = Disk(Plane(cart(5, 0, 7), vector(0, 0, 1)), T(1))
-  b = Box(cart(-1, -1, 3), cart(6, 4, 7))
-  @test boundingbox(FrustumSurface(bot, top)) == b
-  @test boundingbox(Frustum(bot, top)) == b
+  b = Disk(Plane(cart(1, 2, 3), vector(0, 0, 1)), T(2))
+  t = Disk(Plane(cart(5, 0, 7), vector(0, 0, 1)), T(1))
+  f = Frustum(b, t)
+  s = FrustumSurface(b, t)
+  @test boundingbox(f) == boundingbox(s)
+  @test boundingbox(s) == Box(cart(-1, -1, 3), cart(6, 4, 7))
 
   p = Paraboloid(cart(1, 2, 3), T(5), T(4))
   @test boundingbox(p) ≈ Box(cart(-4, -3, 3), cart(6, 7, 73 / 16))
