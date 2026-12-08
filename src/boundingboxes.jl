@@ -84,19 +84,9 @@ function boundingbox(e::Ellipsoid)
   Box(o - r⃗, o + r⃗)
 end
 
-function boundingbox(c::CylinderSurface)
-  us = (0, 1 // 4, 1 // 2, 3 // 4)
-  vs = (0, 1 // 2, 1)
-  ps = [c(u, v) for (u, v) in Iterators.product(us, vs)]
-  boundingbox(ps)
-end
+boundingbox(c::CylinderSurface) = boundingbox((bottom(c), top(c)))
 
-function boundingbox(c::ConeSurface)
-  us = (0, 1 // 4, 1 // 2, 3 // 4)
-  vs = (0,)
-  ps = [c(u, v) for (u, v) in Iterators.product(us, vs)]
-  boundingbox([ps; apex(c)])
-end
+boundingbox(c::ConeSurface) = boundingbox((base(c), apex(c)))
 
 boundingbox(f::FrustumSurface) = boundingbox((bottom(f), top(f)))
 
