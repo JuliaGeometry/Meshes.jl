@@ -68,19 +68,19 @@ function boundingbox(s::Sphere)
   Box(o - r⃗, o + r⃗)
 end
 
-function boundingbox(c::Circle)
-  o = center(c)
-  u = c(0) - o
-  v = c(1 // 4) - o
-  r⃗ = hypot.(u, v)
-  Box(o - r⃗, o + r⃗)
-end
-
 function boundingbox(e::Ellipsoid)
   o = center(e)
   R = rotation(e)
   r = radii(e)
   r⃗ = Vec(ntuple(i -> √((R[i, 1] * r[1])^2 + (R[i, 2] * r[2])^2 + (R[i, 3] * r[3])^2), 3))
+  Box(o - r⃗, o + r⃗)
+end
+
+function boundingbox(c::Circle)
+  o = center(c)
+  u = c(0) - o
+  v = c(1 // 4) - o
+  r⃗ = hypot.(u, v)
   Box(o - r⃗, o + r⃗)
 end
 
