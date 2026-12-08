@@ -30,35 +30,65 @@ boundingbox(p::Point) = Box(p, p)
 boundingbox(b::Box) = b
 
 function boundingbox(r::Ray)
-  lower(p, v) = v < zero(v) ? typemin(p) : p
-  upper(p, v) = v > zero(v) ? typemax(p) : p
-  p = r(0)
+  lower(o, v) = isnegative(v) ? typemin(o) : o
+  upper(o, v) = ispositive(v) ? typemax(o) : o
+  o = to(r(0))
   v = r(1) - r(0)
-  l = lower.(to(p), v)
-  u = upper.(to(p), v)
-  Box(withcrs(r, l), withcrs(r, u))
+  lo = lower.(o, v)
+  up = upper.(o, v)
+  Box(withcrs(r, lo), withcrs(r, up))
+end
+
+function boundingbox(l::Line)
+  lower(o, v) = iszero(v) ? o : typemin(o)
+  upper(o, v) = iszero(v) ? o : typemax(o)
+  o = to(l(0))
+  v = l(1) - l(0)
+  lo = lower.(o, v)
+  hi = upper.(o, v)
+  Box(withcrs(l, lo), withcrs(l, hi))
+end
+
+function boundingbox(p::Plane)
+  lower(o, u, v) = iszero(u) && iszero(v) ? o : typemin(o)
+  upper(o, u, v) = iszero(u) && iszero(v) ? o : typemax(o)
+  o = to(p(0, 0))
+  u = p(1, 0) - p(0, 0)
+  v = p(0, 1) - p(0, 0)
+  lo = lower.(o, u, v)
+  hi = upper.(o, u, v)
+  Box(withcrs(p, lo), withcrs(p, hi))
 end
 
 function boundingbox(s::Sphere)
-  c = center(s)
+  o = center(s)
   r = radius(s)
-  r⃗ = Vec(ntuple(i -> r, embeddim(s)))
-  Box(c - r⃗, c + r⃗)
+  d = embeddim(s)
+  r⃗ = Vec(ntuple(i -> r, d))
+  Box(o - r⃗, o + r⃗)
 end
 
-function boundingbox(c::CylinderSurface)
-  us = (0, 1 / 4, 1 / 2, 3 / 4)
-  vs = (0, 1 / 2, 1)
-  ps = [c(u, v) for (u, v) in Iterators.product(us, vs)]
-  boundingbox(ps)
+function boundingbox(e::Ellipsoid)
+  o = center(e)
+  R = rotation(e)
+  r = radii(e)
+  r⃗ = Vec(ntuple(i -> √((R[i, 1] * r[1])^2 + (R[i, 2] * r[2])^2 + (R[i, 3] * r[3])^2), 3))
+  Box(o - r⃗, o + r⃗)
 end
 
-function boundingbox(c::ConeSurface)
-  us = (0, 1 / 4, 1 / 2, 3 / 4)
-  vs = (0,)
-  ps = [c(u, v) for (u, v) in Iterators.product(us, vs)]
-  boundingbox([ps; apex(c)])
+function boundingbox(c::Circle)
+  o = center(c)
+  u = c(0) - o
+  v = c(1 // 4) - o
+  r⃗ = hypot.(u, v)
+  Box(o - r⃗, o + r⃗)
 end
+
+boundingbox(c::CylinderSurface) = boundingbox((bottom(c), top(c)))
+
+boundingbox(c::ConeSurface) = boundingbox((base(c), apex(c)))
+
+boundingbox(f::FrustumSurface) = boundingbox((bottom(f), top(f)))
 
 function boundingbox(p::Paraboloid)
   v = apex(p)
