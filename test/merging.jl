@@ -19,4 +19,16 @@
   m = merge(m1, m2)
   @test m isa Mesh
   @test eltype(m) <: Ngon
+
+  m = merge(m1, m2, m1)
+  @test vertices(m) == [vertices(m1); vertices(m2); vertices(m1)]
+  @test collect(elements(topology(m))) == [connect((1, 2, 3)), connect((4, 5, 6, 7)), connect((8, 9, 10))]
+
+  t = Triangle(cart(0, 0, 0), cart(1, 0, 0), cart(0, 1, 0))
+  @test merge(m1, t, m2) == merge(m1, discretize(t), m2)
+  @test merge(s, mb, c) == Multi([s, b, c])
+
+  @test merge(s) === s
+  @test merge(ms) === ms
+  @test merge(m1) === m1
 end

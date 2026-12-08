@@ -6,7 +6,7 @@ The resulting type depends on the combination of input types,
 and can be a [`Mesh`](@ref) or [`Multi`](@ref) geometry.
 
 ```@docs
-merge(::Mesh, ::Mesh)
+merge(::Mesh, ::Mesh, ::Mesh...)
 ```
 
 ```@example merge
