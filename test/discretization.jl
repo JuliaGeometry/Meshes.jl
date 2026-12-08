@@ -144,6 +144,49 @@ end
   mesh = discretize(poly, DelaunayTriangulation(rng))
   @test Set(vertices(poly)) == Set(vertices(mesh))
   @test nelements(mesh) == length(vertices(mesh)) - 2
+
+  # rings in any orientation
+  outer = cart.([(0, 0), (10, 0), (10, 10), (0, 10)])
+  inner = cart.([(3, 3), (3, 7), (7, 7), (7, 3)])
+  poly = Pgon(outer, inner)
+  mesh = discretize(Pgon(reverse(outer), reverse(inner)), DelaunayTriangulation(rng))
+  @test sum(area, mesh) ≈ area(poly)
+  @test nelements(mesh) == 8
+
+  # hole touching the outer ring
+  touch = Pgon(cart.([(0, 0), (10, 0), (10, 10), (0, 10), (0, 5)]), cart.([(0, 5), (3, 6), (3, 4)]))
+  mesh = discretize(touch, DelaunayTriangulation(rng))
+  @test sum(area, mesh) ≈ T(97) * u"m^2"
+  @test all(t -> area(t) > zero(ℳ)^2, mesh)
+
+  # minimum angle and maximum area
+  mesh = discretize(poly, DelaunayTriangulation(rng, minangle=T(30), maxarea=T(1)))
+  @test eltype(mesh) <: Triangle
+  @test all(t -> minimum(innerangles(t)) ≥ T(29.9) * u"°", mesh)
+  @test all(t -> area(t) ≤ T(1) * u"m^2", mesh)
+  @test sum(area, mesh) ≈ area(poly)
+  @test vertices(poly) ⊆ vertices(mesh)
+
+  # minimum angle of 30 degrees if not given
+  mesh = discretize(poly, DelaunayTriangulation(rng, maxarea=T(1)))
+  @test all(t -> minimum(innerangles(t)) ≥ T(29.9) * u"°", mesh)
+  @test all(t -> area(t) ≤ T(1) * u"m^2", mesh)
+
+  # units of the options
+  method = DelaunayTriangulation(minangle=T(20), maxarea=T(2))
+  @test method.minangle == T(20) * u"°"
+  @test method.maxarea == T(2) * u"m^2"
+  @test_throws ArgumentError DelaunayTriangulation(maxarea=T(2) * u"m")
+
+  # options only for 2D polygons
+  @test_throws AssertionError discretize(
+    Pgon(latlon(0, 0), latlon(0, 1), latlon(1, 1)),
+    DelaunayTriangulation(maxarea=T(1))
+  )
+  @test_throws AssertionError discretize(
+    Pgon(cart.([(0, 0, 0), (1, 0, 0), (0, 1, 1)])),
+    DelaunayTriangulation(maxarea=T(1))
+  )
 end
 
 @testitem "Misc triangulations" setup = [Setup] begin
@@ -178,16 +221,15 @@ end
     hole1 = Ring(cart.([(0.2, 0.2), (0.4, 0.2), (0.4, 0.4), (0.2, 0.4)]))
     hole2 = Ring(cart.([(0.6, 0.2), (0.8, 0.2), (0.8, 0.4), (0.6, 0.4)]))
     poly = Pgon([outer, reverse(hole1), reverse(hole2)])
-    bpoly = poly |> Bridge(T(0.01))
-    mesh = discretizewithin(boundary(bpoly), method)
-    @test nvertices(mesh) == 16
+    mesh = discretize(poly, method)
+    @test nvertices(mesh) == 12
     @test nelements(mesh) == 14
-    @test all(t -> area(t) > zero(ℳ)^2, mesh)
+    @test sum(area, mesh) ≈ area(poly)
 
-    # 3D chains
-    chain = Ring(cart.([(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 1)]))
-    mesh = discretizewithin(chain, method)
-    @test vertices(mesh) == vertices(chain)
+    # 3D polygons
+    poly = Pgon(cart.([(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 1)]))
+    mesh = discretize(poly, method)
+    @test vertices(mesh) == vertices(poly)
     @test eltype(mesh) <: Triangle
     @test nelements(mesh) == 2
 
@@ -202,6 +244,25 @@ end
     quad = Quadrangle(cart(0, 1, 0), cart(1, 1, 0), cart(1, 0, 0), cart(0, 0, 0))
     mesh = simplexify(quad)
     @test vertices(mesh) == collect(eachvertex(quad))
+  end
+
+  for method in [DehnTriangulation(), HeldTriangulation(rng)]
+    outer = Ring(cart.([(0, 0), (1, 0), (1, 1), (0, 1)]))
+    hole1 = Ring(cart.([(0.2, 0.2), (0.4, 0.2), (0.4, 0.4), (0.2, 0.4)]))
+    hole2 = Ring(cart.([(0.6, 0.2), (0.8, 0.2), (0.8, 0.4), (0.6, 0.4)]))
+    poly = Pgon([outer, reverse(hole1), reverse(hole2)])
+    bpoly = poly |> Bridge(T(0.01))
+    mesh = discretizewithin(boundary(bpoly), method)
+    @test nvertices(mesh) == 16
+    @test nelements(mesh) == 14
+    @test all(t -> area(t) > zero(ℳ)^2, mesh)
+
+    # 3D chains
+    chain = Ring(cart.([(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 1)]))
+    mesh = discretizewithin(chain, method)
+    @test vertices(mesh) == vertices(chain)
+    @test eltype(mesh) <: Triangle
+    @test nelements(mesh) == 2
   end
 end
 
