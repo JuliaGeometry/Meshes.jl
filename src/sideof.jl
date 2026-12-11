@@ -59,34 +59,17 @@ Possible results are `IN`, `OUT` or `ON` the `ring`.
 function sideof(point::Point, ring::Ring)
   assertion(CoordRefSystems.ncoords(crs(point)) == 2, "points must have 2 coordinates")
   point′ = point |> Proj(crs(ring))
-  if isthreaded(nvertices(ring) > 1000)
-    _sideofthread(point′, ring)
-  else
-    _sideofserial(point′, ring)
-  end
-end
-
-function _sideofserial(p::Point, r::Ring)
-  v = vertices(r)
+  v = vertices(ring)
   k = 0
-  for i in eachindex(v)
-    ison, addk = _sideofcore(p, v[i], v[i + 1])
+  # reuse the previous vertex, since indexing a circular vector is slow
+  pᵢ = last(v)
+  for pⱼ in v
+    ison, addk = _sideofcore(point′, pᵢ, pⱼ)
     ison && return ON
     addk && (k += 1)
+    pᵢ = pⱼ
   end
   iseven(k) ? OUT : IN
-end
-
-function _sideofthread(p::Point, r::Ring)
-  v = vertices(r)
-  k = Threads.Atomic{Int}(0)
-  on = Threads.Atomic{Bool}(false)
-  Threads.@threads for i in eachindex(v)
-    ison, addk = _sideofcore(p, v[i], v[i + 1])
-    (on[] = ison) && break
-    addk && Threads.atomic_add!(k, 1)
-  end
-  on[] ? ON : (iseven(k[]) ? OUT : IN)
 end
 
 function _sideofcore(p::Point, pᵢ::Point, pⱼ::Point)
