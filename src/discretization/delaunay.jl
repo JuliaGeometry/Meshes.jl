@@ -3,14 +3,14 @@
 # ------------------------------------------------------------------
 
 """
-    DelaunayTriangulation([rng]; minangle=nothing, maxarea=nothing)
+    DelaunayTriangulation([rng]; minangle=0, maxarea=Inf)
 
 Constrained Delaunay triangulation of polygons.
 Optionally, specify the random number generator `rng`.
 
 If `minangle` or `maxarea` is given, points are added to improve the triangles.
-Their angles are at least `minangle` (in degrees by default, 30 if not given).
-Their areas are at most `maxarea` (in square meters by default, no limit if not given).
+Their angles are at least `minangle` (in degrees by default).
+Their areas are at most `maxarea` (in square meters by default).
 If the polygon has corners with a smaller angle than `minangle`, some triangles can have smaller angles.
 These options are only available for 2D polygons.
 
@@ -24,21 +24,17 @@ Wraps DelaunayTriangulation.jl. With `minangle` above about 33.9 degrees, the re
 For any internal errors, file an issue at
 [DelaunayTriangulation.jl](https://github.com/JuliaGeometry/DelaunayTriangulation.jl/issues/new)
 """
-struct DelaunayTriangulation{RNG<:AbstractRNG,ℳ,𝒜} <: TriangulationMethod
+struct DelaunayTriangulation{RNG<:AbstractRNG,ℳ<:Deg,𝒜<:Area} <: TriangulationMethod
   rng::RNG
   minangle::ℳ
   maxarea::𝒜
 end
 
-DelaunayTriangulation(rng=Random.default_rng(); minangle=nothing, maxarea=nothing) = DelaunayTriangulation(
-  rng,
-  isnothing(minangle) ? nothing : asdeg(minangle),
-  isnothing(maxarea) ? nothing : asarea(maxarea)
-)
+DelaunayTriangulation(rng=Random.default_rng(); minangle=0, maxarea=Inf) =
+  DelaunayTriangulation(rng, asdeg(minangle), asarea(maxarea))
 
 function discretize(poly::Polygon, method::DelaunayTriangulation)
-  quality = !isnothing(method.minangle) || !isnothing(method.maxarea)
-  if quality
+  if ispositive(method.minangle) || isfinite(method.maxarea)
     assertion(embeddim(poly) == 2 && manifold(poly) <: 𝔼, "minangle and maxarea are only defined for 2D polygons")
   end
 
@@ -73,7 +69,7 @@ function discretize(poly::Polygon, method::DelaunayTriangulation)
     points
   end
   u = unit(lentype(first(points𝔼2)))
-  coords = map(p -> Tuple(ustrip.(u, to(p))), points𝔼2)
+  coords = map(p -> ustrip.(u, to(p)), points𝔼2)
 
   # closed curves with the domain on the left
   rings𝔼2 = [Ring(points𝔼2[inds]) for inds in rinds]
@@ -88,14 +84,12 @@ function discretize(poly::Polygon, method::DelaunayTriangulation)
   end
   bnodes = length(curves) == 1 ? only(curves) : [[curve] for curve in curves]
 
-  # constrained Delaunay triangulation, refined if requested
+  # constrained Delaunay triangulation, refined with the constraints
+  T = eltype(first(coords))
   triang = triangulate(coords, boundary_nodes=bnodes, rng=method.rng)
-  if quality
-    T = eltype(first(coords))
-    min_angle = isnothing(method.minangle) ? T(30) : T(ustrip(u"°", method.minangle))
-    max_area = isnothing(method.maxarea) ? typemax(T) : T(ustrip(u^2, method.maxarea))
-    refine!(triang; min_angle, max_area, rng=method.rng)
-  end
+  min_angle = T(ustrip(u"°", method.minangle))
+  max_area = T(ustrip(u^2, method.maxarea))
+  refine!(triang; min_angle, max_area, rng=method.rng)
 
   # original points are kept as they are, new points are added
   inds = sort!(collect(each_solid_vertex(triang)))

@@ -167,15 +167,18 @@ end
   @test sum(area, mesh) ≈ area(poly)
   @test vertices(poly) ⊆ vertices(mesh)
 
-  # minimum angle of 30 degrees if not given
+  # maximum area only
   mesh = discretize(poly, DelaunayTriangulation(rng, maxarea=T(1)))
-  @test all(t -> minimum(innerangles(t)) ≥ T(29.9) * u"°", mesh)
   @test all(t -> area(t) ≤ T(1) * u"m^2", mesh)
+  @test sum(area, mesh) ≈ area(poly)
 
   # units of the options
   method = DelaunayTriangulation(minangle=T(20), maxarea=T(2))
   @test method.minangle == T(20) * u"°"
   @test method.maxarea == T(2) * u"m^2"
+  method = DelaunayTriangulation()
+  @test method.minangle == 0u"°"
+  @test method.maxarea == Inf * u"m^2"
   @test_throws ArgumentError DelaunayTriangulation(maxarea=T(2) * u"m")
 
   # options only for 2D polygons
