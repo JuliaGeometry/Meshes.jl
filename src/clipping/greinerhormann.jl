@@ -33,10 +33,17 @@ function clip(subject, other, method::GreinerHormannClipping)
   # determine the type of clipping operation to perform
   op = method.operation
 
+  if op == :∪
+    return _ghclip(_ghunionrings(subject), _ghunionrings(other), op)
+  end
+
   # the difference is the intersection with the complement of the other polygon
   srings = _ghrings(subject)
   orings = op == :- ? reverse.(_ghrings(other)) : _ghrings(other)
+  _ghclip(srings, orings, op)
+end
 
+function _ghclip(srings, orings, op)
   # intersection phase
   slist, olist = _ghintersect(srings, orings)
 
@@ -65,6 +72,38 @@ end
 _ghrings(p::Polygon) = p |> Repair(11) |> rings
 
 _ghrings(m::Multi) = mapreduce(_ghrings, vcat, parent(m))
+
+_ghunionrings(p::Polygon) = _ghrings(p)
+
+# The crossing phase only compares rings from opposite operands. Union the
+# members of each operand first, keeping each polygon's holes with its outer ring.
+function _ghunionrings(m::Multi)
+  polys = parent(m)
+  length(polys) ≤ 1 && return _ghrings(m)
+
+  boxes = boundingbox.(polys)
+  tree = BVHTree(boxes)
+  seen = falses(length(polys))
+  groups = Vector{Int}[]
+  for i in eachindex(polys)
+    seen[i] && continue
+    group = [i]
+    seen[i] = true
+    for j in group
+      foreachcandidate(boxes[j], tree) do k
+        if !seen[k]
+          push!(group, k)
+          seen[k] = true
+        end
+      end
+    end
+    push!(groups, group)
+  end
+
+  mapreduce(vcat, groups) do group
+    reduce((r₁, r₂) -> rings(_ghclip(r₁, r₂, :∪)), (_ghrings(polys[i]) for i in group))
+  end
+end
 
 # vertex of the doubly-linked lists of the algorithm
 @kwdef mutable struct GHVertex{P<:Point}

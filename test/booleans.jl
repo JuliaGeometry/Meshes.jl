@@ -1679,6 +1679,32 @@ end
   @test setdiff(m, p3) == m
 end
 
+@testitem "Union of overlapping MultiPolygon members" setup = [Setup] begin
+  rect(x₁, y₁, x₂, y₂) = Quadrangle(cart(x₁, y₁), cart(x₂, y₁), cart(x₂, y₂), cart(x₁, y₂))
+  a = rect(0, 0, 2, 2)
+  b = rect(1, 0, 3, 2)
+  far = rect(5, 0, 6, 1)
+  overlap = Multi([a, b])
+
+  for result in (overlap ∪ far, far ∪ overlap)
+    @test area(result) ≈ T(7) * u"m^2"
+    @test count(p -> cart(1.5, 1) ∈ p, parent(result)) == 1
+  end
+
+  other = Multi([rect(2, 1, 4, 3), rect(3, 1, 5, 3)])
+  @test area(overlap ∪ other) ≈ area(other ∪ overlap) ≈ T(11) * u"m^2"
+  @test area(Multi([a, a]) ∪ far) ≈ T(5) * u"m^2"
+  @test area(Multi([a, far]) ∪ b) ≈ T(7) * u"m^2"
+  @test length(parent(Multi([a, rect(2, 0, 3, 2)]) ∪ far)) == 2
+
+  frame = Pgon([cart.([(0, 0), (4, 0), (4, 4), (0, 4)]), cart.([(1, 1), (1, 3), (3, 3), (3, 1)])])
+  result = Multi([frame, rect(1, 1, 2, 3)]) ∪ far
+  @test length(parent(result)) == 2
+  @test area(result) ≈ T(15) * u"m^2"
+  @test cart(1.5, 2) ∈ result
+  @test cart(2.5, 2) ∉ result
+end
+
 @testitem "Domain booleans" setup = [Setup] begin
   grid = cartgrid(4, 4)
   cent = centroid.(grid)
