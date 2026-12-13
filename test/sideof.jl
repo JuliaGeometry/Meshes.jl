@@ -70,10 +70,9 @@
   mesh = SimpleMesh(points, connec)
   @test_throws AssertionError("winding number only defined for surface meshes") sideof(cart(0, 0, 0), mesh)
 
-  # sideof serial vs threads
-  p = cart(0, 0)
-  r = Ring([cart(rand(T), rand(T)) for _ in 1:500])
-  serial = Meshes._sideofserial(p, r)
-  thread = Meshes._sideofthread(p, r)
-  @test serial == thread
+  # points on a ring with many vertices
+  r = Ring([cart(cos(T(θ)), sin(T(θ))) for θ in range(0, 2π, length=2001)[1:2000]])
+  @test all(==(ON), sideof.(vertices(r), r))
+  @test sideof(cart(0, 0), r) == IN
+  @test sideof(cart(2, 0), r) == OUT
 end
