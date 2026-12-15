@@ -18,6 +18,8 @@ multi1 = Multi([Pgon((3i, 0), (3i+1, 0), (3i+1, 1), (3i, 1)) for i in 1:32])
 multi2 = Multi([Pgon((3i + 0.5, 0.25), (3i + 1.5, 0.25), (3i+1.5, 1.25), (3i + 0.5, 1.25)) for i in 1:32])
 grid = CartesianGrid(100, 100)
 mesh = discretize(Sphere((0, 0, 0), 1))
+hpoly = Pgon([(0, 0), (10, 0), (10, 10), (0, 10)], [(4, 4), (4, 6), (6, 6), (6, 4)])
+rmesh = refine(discretize(hpoly), MaxLengthRefinement(0.3))
 ray = Ray((-1, -1, -1), (0, 0, 1))
 tri = Triangle((0, 0, 0), (1, 0, 0), (0, 1, 0))
 tet = Tetrahedron((0, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, 1))
@@ -56,6 +58,14 @@ SUITE["discretization"]["simplexify"] = @benchmarkable simplexify($mesh)
 SUITE["topology"] = BenchmarkGroup()
 
 SUITE["topology"]["half-edge"] = @benchmarkable convert(HalfEdgeTopology, topology($mesh))
+
+# -------------
+# PARTITIONING
+# -------------
+
+SUITE["partitioning"] = BenchmarkGroup()
+
+SUITE["partitioning"]["components"] = @benchmarkable partition($rmesh, ComponentsPartition())
 
 # ----------------
 # NEIGHBOR SEARCH
