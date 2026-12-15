@@ -24,32 +24,24 @@ KNearestSearch(geoms, k; distance=EuclideanDistance()) = KNearestSearch(Geometry
 maxneighbors(method::KNearestSearch) = method.k
 
 function searchdists!(neighbors, distances, pₒ::Point, method::KNearestSearch{C}; mask=nothing) where {C<:CRS}
-  tree = method.tree
+  t = method.tree
   k = method.k
 
-  # retrieve unit of length for distances
-  u = unit(lentype(C))
+  # mask indices if necessary
+  t′ = isnothing(mask) ? t : FilteredTree(i -> mask[i], t)
 
   # adjust CRS of query point
   x = CoordRefSystems.raw(convert(C, coords(pₒ)))
 
-  inds, dists = knn(tree, x, k)
+  # retrieve unit of length for distances
+  u = unit(lentype(C))
 
-  if isnothing(mask)
-    nneigh = length(inds)
-    @inbounds for i in eachindex(inds, dists)
-      neighbors[i] = inds[i]
-      distances[i] = dists[i] * u
-    end
-  else
-    nneigh = 0
-    @inbounds for i in eachindex(inds, dists)
-      if mask[inds[i]]
-        nneigh += 1
-        neighbors[nneigh] = inds[i]
-        distances[nneigh] = dists[i] * u
-      end
-    end
+  inds, dists = knn(t′, x, k)
+
+  nneigh = length(inds)
+  @inbounds for i in eachindex(inds, dists)
+    neighbors[i] = inds[i]
+    distances[i] = dists[i] * u
   end
 
   nneigh

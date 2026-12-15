@@ -27,20 +27,11 @@ function search(pₒ::Point, method::BallSearch{C}; mask=nothing) where {C<:CRS}
   t = method.tree
   r = method.radius
 
+  # mask indices if necessary
+  t′ = isnothing(mask) ? t : FilteredTree(i -> mask[i], t)
+
   # adjust CRS of query point
   x = CoordRefSystems.raw(convert(C, coords(pₒ)))
 
-  inds = inrange(t, x, r)
-
-  if isnothing(mask)
-    inds
-  else
-    neighbors = Vector{Int}()
-    @inbounds for ind in inds
-      if mask[ind]
-        push!(neighbors, ind)
-      end
-    end
-    neighbors
-  end
+  inrange(t′, x, r)
 end

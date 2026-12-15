@@ -32,23 +32,20 @@ function searchdists!(neighbors, distances, pₒ::Point, method::KBallSearch{C};
   r = method.radius
   k = method.k
 
-  # retrieve unit of length for distances
-  u = unit(lentype(C))
+  # mask indices if necessary
+  t′ = isnothing(mask) ? t : FilteredTree(i -> mask[i], t)
 
   # adjust CRS of query point
   x = CoordRefSystems.raw(convert(C, coords(pₒ)))
 
-  inds, dists = knn(t, x, k)
+  # retrieve unit of length for distances
+  u = unit(lentype(C))
 
-  # keep neighbors inside ball
-  keep = dists .≤ r
-
-  # possibly mask some of the neighbors
-  isnothing(mask) || (keep .*= mask[inds])
+  inds, dists = knn(t′, x, k)
 
   nneigh = 0
   @inbounds for i in eachindex(inds, dists)
-    if keep[i]
+    if dists[i] ≤ r
       nneigh += 1
       neighbors[nneigh] = inds[i]
       distances[nneigh] = dists[i] * u
