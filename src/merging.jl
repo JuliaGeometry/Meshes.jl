@@ -36,10 +36,10 @@ function Base.merge(mesh::Mesh, others::Mesh...)
 end
 
 Base.merge(geom::Geometry, others::Geometry...) =
-  isempty(others) ? geom : Multi(reduce(vcat, [_parts(g) for g in [geom, others...]]))
+  isempty(others) ? geom : Multi(reduce(vcat, [_mergeparts(g) for g in [geom, others...]]))
 
 Base.merge(object::Union{Geometry,Mesh}, others::Union{Geometry,Mesh}...) =
   merge(map(discretize, [object, others...])...)
 
-_parts(m::Multi) = parent(m)
-_parts(g::Geometry) = [g]
+_mergeparts(m::Multi) = parent(m)
+_mergeparts(g::Geometry) = [g]
