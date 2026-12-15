@@ -198,12 +198,12 @@ embedboundary(w::Wedge) = boundary(w)
 
 function boundary(m::Multi)
   bs = filter(!isnothing, [boundary(g) for g in parent(m)])
-  isempty(bs) ? nothing : reduce(merge, bs)
+  isempty(bs) ? nothing : merge(bs...)
 end
 
 function embedboundary(m::Multi)
   bs = [embedboundary(g) for g in parent(m)]
-  reduce(merge, bs)
+  merge(bs...)
 end
 
 function boundary(g::TransformedGeometry)
