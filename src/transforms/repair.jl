@@ -105,6 +105,16 @@ function apply(::Repair{1}, mesh::Mesh)
 end
 
 # --------------
+# OPERATION (3)
+# --------------
+
+function apply(::Repair{3}, mesh::Mesh)
+  elems = elements(topology(mesh))
+  connec = [c for (c, g) in zip(elems, elements(mesh)) if ispositive(measure(g))]
+  SimpleMesh(vertices(mesh), connec), nothing
+end
+
+# --------------
 # OPERATION (7)
 # --------------
 
