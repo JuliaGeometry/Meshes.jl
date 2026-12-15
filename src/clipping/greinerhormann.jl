@@ -33,14 +33,11 @@ function clip(subject, other, method::GreinerHormannClipping)
   # determine the type of clipping operation to perform
   op = method.operation
 
-  if op == :∪
-    return _ghclip(_ghunionrings(subject), _ghunionrings(other), op)
-  end
+  srings = _ghunionrings(subject)
+  orings = _ghunionrings(other)
 
   # the difference is the intersection with the complement of the other polygon
-  srings = _ghrings(subject)
-  orings = op == :- ? reverse.(_ghrings(other)) : _ghrings(other)
-  _ghclip(srings, orings, op)
+  _ghclip(srings, op == :- ? reverse.(orings) : orings, op)
 end
 
 function _ghclip(srings, orings, op)

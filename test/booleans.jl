@@ -1679,12 +1679,19 @@ end
   @test setdiff(m, p3) == m
 end
 
-@testitem "Union of overlapping MultiPolygon members" setup = [Setup] begin
+@testitem "Clipping overlapping MultiPolygon members" setup = [Setup] begin
   rect(x₁, y₁, x₂, y₂) = Quadrangle(cart(x₁, y₁), cart(x₂, y₁), cart(x₂, y₂), cart(x₁, y₂))
   a = rect(0, 0, 2, 2)
   b = rect(1, 0, 3, 2)
   far = rect(5, 0, 6, 1)
   overlap = Multi([a, b])
+
+  strip = rect(0.5, -1, 1.5, 3)
+  @test area(setdiff(overlap, strip)) ≈ T(4) * u"m^2"
+  @test area(setdiff(strip, overlap)) ≈ T(2) * u"m^2"
+  for (subject, other) in ((overlap, strip), (strip, overlap))
+    @test area(clip(subject, other, GreinerHormannClipping())) ≈ T(2) * u"m^2"
+  end
 
   for result in (overlap ∪ far, far ∪ overlap)
     @test area(result) ≈ T(7) * u"m^2"
