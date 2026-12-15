@@ -41,6 +41,30 @@ SUITE["clipping"] = BenchmarkGroup()
 SUITE["clipping"]["SutherlandHodgman"] = @benchmarkable clip($poly1, $poly2, SutherlandHodgmanClipping())
 SUITE["clipping"]["GreinerHormann"] = @benchmarkable clip($poly1, $poly2, GreinerHormannClipping())
 
+SUITE["clipping"]["GreinerHormannPruning"] = let
+  rectangle(x, y) = Quadrangle((x, y), (x + 1, y), (x + 1, y + 1), (x, y + 1))
+  strip(dx, dy) = Multi([rectangle(3.0i + dx, dy) for i in 1:128])
+
+  subject = rectangle(0.0, 0.0)
+  disjoint = rectangle(2.0, 0.0)
+  overlapping = rectangle(0.5, 0.25)
+  multisubject = strip(0.0, 0.0)
+  multidisjoint = strip(0.0, 2.0)
+  multiinterleaved = strip(1.5, 0.0)
+  multioverlapping = strip(0.5, 0.25)
+
+  group = BenchmarkGroup()
+  group["disjoint-rectangles"] = @benchmarkable clip($subject, $disjoint, GreinerHormannClipping())
+  group["overlapping-rectangles"] = @benchmarkable clip($subject, $overlapping, GreinerHormannClipping())
+  group["multi-disjoint-bounds"] = @benchmarkable clip($multisubject, $multidisjoint, GreinerHormannClipping())
+  group["multi-interleaved"] = @benchmarkable clip($multisubject, $multiinterleaved, GreinerHormannClipping())
+  group["multi-sparse-intersection"] =
+    @benchmarkable clip($multisubject, $multioverlapping, GreinerHormannClipping())
+  group["multi-sparse-union"] = @benchmarkable clip($multisubject, $multioverlapping, GreinerHormannClipping(:∪))
+  group["multi-sparse-difference"] = @benchmarkable clip($multisubject, $multioverlapping, GreinerHormannClipping(:-))
+  group
+end
+
 # ---------------
 # DISCRETIZATION
 # ---------------
