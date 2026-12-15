@@ -54,3 +54,41 @@ function intersection(f, multi₁::Multi, multi₂::Multi)
     return @IT Intersecting m f
   end
 end
+
+function intersection(f, multi::MultiPolygon, poly::Polygon)
+  box = boundingbox(poly)
+  polys = filter(p -> intersects(boundingbox(p), box), parent(multi))
+  isempty(polys) && return @IT NotIntersecting nothing f
+  _clipintersection(f, maybemulti(polys), poly)
+end
+
+function intersection(f, multi₁::MultiPolygon, multi₂::MultiPolygon)
+  polys₁, polys₂ = parent(multi₁), parent(multi₂)
+  (isempty(polys₁) || isempty(polys₂)) && return @IT NotIntersecting nothing f
+
+  # groups with disjoint bounding boxes have disjoint intersections
+  boxes₁ = boundingbox.(polys₁)
+  tree₂ = BVHTree(boundingbox.(polys₂))
+  inter = map(_boxgroups(boxes₁)) do group
+    inds₁, inds₂ = BitSet(), BitSet()
+    for i in group
+      foreachcandidate(boxes₁[i], tree₂) do j
+        push!(inds₁, i)
+        push!(inds₂, j)
+      end
+    end
+    isempty(inds₁) && return nothing
+    p₁ = maybemulti(polys₁[collect(inds₁)])
+    p₂ = maybemulti(polys₂[collect(inds₂)])
+    if p₁ isa MultiPolygon && p₂ isa MultiPolygon
+      clip(p₁, p₂, GreinerHormannClipping())
+    else
+      p₁ ∩ p₂
+    end
+  end
+
+  # a single clipping operation can itself produce disconnected polygons
+  polys = [p for g in inter if !isnothing(g) for p in (g isa MultiPolygon ? parent(g) : (g,))]
+  isempty(polys) && return @IT NotIntersecting nothing f
+  @IT Intersecting maybemulti(polys) f
+end

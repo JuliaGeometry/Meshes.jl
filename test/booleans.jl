@@ -1671,6 +1671,30 @@ end
   @test intersects(boundingbox(t1), boundingbox(t2))
   @test isnothing(Multi([t1]) ∩ Multi([t2]))
 
+  # a strip intersects overlapping members in one rectangle
+  q1 = Quadrangle(cart(0, 0), cart(2, 0), cart(2, 2), cart(0, 2))
+  q2 = Quadrangle(cart(1, 0), cart(3, 0), cart(3, 2), cart(1, 2))
+  q3 = Quadrangle(cart(0.5, -1), cart(1.5, -1), cart(1.5, 3), cart(0.5, 3))
+  m = Multi([q1, q2])
+  expected = Pgon(cart.([(0.5, 0), (1.5, 0), (1.5, 2), (0.5, 2)]))
+  i1 = m ∩ q3
+  i2 = q3 ∩ m
+  @test i1 isa Polygon && i1 ≗ expected
+  @test i2 isa Polygon && i2 ≗ expected
+
+  # overlapping members in both intersection operands
+  q1 = Quadrangle(cart(0, 0), cart(2, 0), cart(2, 2), cart(0, 2))
+  q2 = Quadrangle(cart(1, 0), cart(3, 0), cart(3, 2), cart(1, 2))
+  q3 = Quadrangle(cart(0.5, -1), cart(1.5, -1), cart(1.5, 3), cart(0.5, 3))
+  q4 = Quadrangle(cart(1, -1), cart(1.75, -1), cart(1.75, 3), cart(1, 3))
+  m1 = Multi([q1, q2])
+  m2 = Multi([q3, q4])
+  expected = Pgon(cart.([(0.5, 0), (1.75, 0), (1.75, 2), (0.5, 2)]))
+  i1 = m1 ∩ m2
+  i2 = m2 ∩ m1
+  @test i1 isa Polygon && i1 ≗ expected
+  @test i2 isa Polygon && i2 ≗ expected
+
   # a hole belongs to the innermost outer ring that contains it
   p1 = Pgon([cart.([(0, 0), (12, 0), (12, 12), (0, 12)]), cart.([(2, 2), (2, 10), (10, 10), (10, 2)])])
   p2 = Pgon([cart.([(4, 4), (8, 4), (8, 8), (4, 8)]), cart.([(5, 5), (5, 7), (7, 7), (7, 5)])])

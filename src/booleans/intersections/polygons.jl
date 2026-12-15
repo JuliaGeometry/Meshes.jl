@@ -2,7 +2,9 @@
 # Licensed under the MIT License. See LICENSE in the project root.
 # ------------------------------------------------------------------
 
-function intersection(f, poly₁::Polygon, poly₂::Polygon)
+intersection(f, poly₁::Polygon, poly₂::Polygon) = _clipintersection(f, poly₁, poly₂)
+
+function _clipintersection(f, poly₁, poly₂)
   clipped = clip(poly₁, poly₂, GreinerHormannClipping())
 
   if isnothing(clipped)
