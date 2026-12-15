@@ -2343,7 +2343,21 @@ end
 
 @testitem "Repair(2)" setup = [Setup] begin end
 
-@testitem "Repair(3)" setup = [Setup] begin end
+@testitem "Repair(3)" setup = [Setup] begin
+  # a collinear triangle and a triangle with a repeated vertex
+  points = cart.([(0, 0), (1, 0), (0, 1), (2, 0)])
+  connec = connect.([(1, 2, 3), (1, 2, 4), (2, 3, 3)], Triangle)
+  mesh = SimpleMesh(points, connec)
+  rmesh = mesh |> Repair(3)
+  @test vertices(rmesh) == vertices(mesh)
+  @test collect(topology(rmesh)) == [connect((1, 2, 3), Triangle)]
+
+  # a segment of zero length
+  points = cart.([(0, 0), (1, 0), (1, 0)])
+  mesh = SimpleMesh(points, connect.([(1, 2), (2, 3)], Segment))
+  rmesh = mesh |> Repair(3)
+  @test collect(topology(rmesh)) == [connect((1, 2), Segment)]
+end
 
 @testitem "Repair(4)" setup = [Setup] begin end
 
