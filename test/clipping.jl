@@ -136,6 +136,14 @@ end
   @test all(vertices(clip(quad2, quad1, GreinerHormannClipping())) .≈ vertices(quad2))
   @test isnothing(clip(quad3, quad1, GreinerHormannClipping()))
 
+  # a strip clips overlapping members in either operand
+  quad1 = Quadrangle(cart(0, 0), cart(2, 0), cart(2, 2), cart(0, 2))
+  quad2 = Quadrangle(cart(1, 0), cart(3, 0), cart(3, 2), cart(1, 2))
+  quad3 = Quadrangle(cart(0.5, -1), cart(1.5, -1), cart(1.5, 3), cart(0.5, 3))
+  multi = Multi([quad1, quad2])
+  @test area(clip(multi, quad3, GreinerHormannClipping())) ≈ T(2) * u"m^2"
+  @test area(clip(quad3, multi, GreinerHormannClipping())) ≈ T(2) * u"m^2"
+
   # CRS propagation
   poly = Triangle(merc(6, 2), merc(3, 5), merc(0, 2))
   other = Quadrangle(merc(5, 0), merc(5, 4), merc(0, 4), merc(0, 0))

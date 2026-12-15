@@ -58,7 +58,7 @@ function vizgset!(plot, M::Type, pdim::Val, ::Val, ::Type{<:Geometry}, gvecid::S
   colorid = Symbol(cvecid, :_color)
   Makie.map!(plot, [gvecid, cvecid], [meshid, colorid]) do gvec, cvec
     meshes = map(triangulate, gvec)
-    mesh = reduce(merge, meshes)
+    mesh = merge(meshes...)
     color = [cvec[i] for (i, m) in enumerate(meshes) for _ in 1:nelements(m)]
     mesh, color
   end
