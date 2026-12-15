@@ -153,6 +153,11 @@ end
   @test sum(area, mesh) ≈ area(poly)
   @test nelements(mesh) == 8
 
+  # holes as separate rings
+  mesh = discretizewithin(boundary(poly), DelaunayTriangulation(rng))
+  @test Set(vertices(mesh)) == Set(vertices(poly))
+  @test nelements(mesh) == 8
+
   # hole touching the outer ring
   touch = Pgon(cart.([(0, 0), (10, 0), (10, 10), (0, 10), (0, 5)]), cart.([(0, 5), (3, 6), (3, 4)]))
   mesh = discretize(touch, DelaunayTriangulation(rng))
@@ -224,15 +229,16 @@ end
     hole1 = Ring(cart.([(0.2, 0.2), (0.4, 0.2), (0.4, 0.4), (0.2, 0.4)]))
     hole2 = Ring(cart.([(0.6, 0.2), (0.8, 0.2), (0.8, 0.4), (0.6, 0.4)]))
     poly = Pgon([outer, reverse(hole1), reverse(hole2)])
-    mesh = discretize(poly, method)
-    @test nvertices(mesh) == 12
+    bpoly = poly |> Bridge(T(0.01))
+    mesh = discretizewithin(boundary(bpoly), method)
+    @test nvertices(mesh) == 16
     @test nelements(mesh) == 14
-    @test sum(area, mesh) ≈ area(poly)
+    @test all(t -> area(t) > zero(ℳ)^2, mesh)
 
-    # 3D polygons
-    poly = Pgon(cart.([(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 1)]))
-    mesh = discretize(poly, method)
-    @test vertices(mesh) == vertices(poly)
+    # 3D chains
+    chain = Ring(cart.([(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 1)]))
+    mesh = discretizewithin(chain, method)
+    @test vertices(mesh) == vertices(chain)
     @test eltype(mesh) <: Triangle
     @test nelements(mesh) == 2
 
@@ -247,25 +253,6 @@ end
     quad = Quadrangle(cart(0, 1, 0), cart(1, 1, 0), cart(1, 0, 0), cart(0, 0, 0))
     mesh = simplexify(quad)
     @test vertices(mesh) == collect(eachvertex(quad))
-  end
-
-  for method in [DehnTriangulation(), HeldTriangulation(rng)]
-    outer = Ring(cart.([(0, 0), (1, 0), (1, 1), (0, 1)]))
-    hole1 = Ring(cart.([(0.2, 0.2), (0.4, 0.2), (0.4, 0.4), (0.2, 0.4)]))
-    hole2 = Ring(cart.([(0.6, 0.2), (0.8, 0.2), (0.8, 0.4), (0.6, 0.4)]))
-    poly = Pgon([outer, reverse(hole1), reverse(hole2)])
-    bpoly = poly |> Bridge(T(0.01))
-    mesh = discretizewithin(boundary(bpoly), method)
-    @test nvertices(mesh) == 16
-    @test nelements(mesh) == 14
-    @test all(t -> area(t) > zero(ℳ)^2, mesh)
-
-    # 3D chains
-    chain = Ring(cart.([(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 1)]))
-    mesh = discretizewithin(chain, method)
-    @test vertices(mesh) == vertices(chain)
-    @test eltype(mesh) <: Triangle
-    @test nelements(mesh) == 2
   end
 end
 

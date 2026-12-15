@@ -24,7 +24,7 @@ Wraps DelaunayTriangulation.jl. With `minangle` above about 33.9 degrees, the re
 For any internal errors, file an issue at
 [DelaunayTriangulation.jl](https://github.com/JuliaGeometry/DelaunayTriangulation.jl/issues/new)
 """
-struct DelaunayTriangulation{RNG<:AbstractRNG,ℳ<:Deg,𝒜<:Area} <: TriangulationMethod
+struct DelaunayTriangulation{RNG<:AbstractRNG,ℳ<:Deg,𝒜<:Area} <: BoundaryTriangulationMethod
   rng::RNG
   minangle::ℳ
   maxarea::𝒜
@@ -33,25 +33,20 @@ end
 DelaunayTriangulation(rng=Random.default_rng(); minangle=0, maxarea=Inf) =
   DelaunayTriangulation(rng, asdeg(minangle), asarea(maxarea))
 
-function discretize(poly::Polygon, method::DelaunayTriangulation)
+# holes are passed to DelaunayTriangulation.jl as separate curves
+_bridge(poly, ::DelaunayTriangulation) = poly, Tuple{Int,Int}[]
+
+discretizewithin(ring::Ring, method::DelaunayTriangulation) = discretizewithin(Multi([ring]), method)
+
+function discretizewithin(bound::MultiRing, method::DelaunayTriangulation)
   if ispositive(method.minangle) || isfinite(method.maxarea)
-    assertion(embeddim(poly) == 2 && manifold(poly) <: 𝔼, "minangle and maxarea are only defined for 2D polygons")
-  end
-
-  # clean up polygon if necessary
-  cpoly = poly |> Repair(0) |> Repair(8) |> Repair(13)
-
-  # handle degenerate polygons
-  if nvertices(cpoly) == 1
-    points = fill(vertex(cpoly, 1), 3)
-    connec = [connect((1, 2, 3))]
-    return SimpleMesh(points, connec)
+    assertion(embeddim(bound) == 2 && manifold(bound) <: 𝔼, "minangle and maxarea are only defined for 2D polygons")
   end
 
   # rings as vectors of indices, a vertex shared by two rings has one index
-  points = eltype(vertices(cpoly))[]
+  points = eltype(vertices(bound))[]
   index = Dict{eltype(points),Int}()
-  rinds = map(rings(cpoly)) do r
+  rinds = map(parent(bound)) do r
     map(eachvertex(r)) do p
       get!(index, p) do
         push!(points, p)
@@ -61,9 +56,9 @@ function discretize(poly::Polygon, method::DelaunayTriangulation)
   end
 
   # points in a plane
-  points𝔼2 = if manifold(poly) === 🌐
+  points𝔼2 = if manifold(bound) === 🌐
     [flat(p |> Proj(LatLon)) for p in points]
-  elseif embeddim(poly) == 3
+  elseif embeddim(bound) == 3
     proj2D(points)
   else
     points
@@ -95,7 +90,7 @@ function discretize(poly::Polygon, method::DelaunayTriangulation)
   inds = sort!(collect(each_solid_vertex(triang)))
   newind = Dict(v => k for (k, v) in enumerate(inds))
   newpoints = map(inds) do v
-    v ≤ length(points) ? points[v] : withcrs(poly, getxy(get_point(triang, v)) .* u)
+    v ≤ length(points) ? points[v] : withcrs(bound, getxy(get_point(triang, v)) .* u)
   end
   connec = map(t -> connect(map(v -> newind[v], t)), each_solid_triangle(triang))
 
