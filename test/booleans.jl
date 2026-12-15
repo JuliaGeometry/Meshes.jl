@@ -1677,6 +1677,63 @@ end
   p3 = Pgon(cart.([(50, 50), (52, 50), (52, 52), (50, 52)]))
   m = Multi([p1, p2])
   @test setdiff(m, p3) == m
+
+  # set difference with overlapping members in either operand
+  q1 = Quadrangle(cart(0, 0), cart(2, 0), cart(2, 2), cart(0, 2))
+  q2 = Quadrangle(cart(1, 0), cart(3, 0), cart(3, 2), cart(1, 2))
+  q3 = Quadrangle(cart(0.5, -1), cart(1.5, -1), cart(1.5, 3), cart(0.5, 3))
+  m = Multi([q1, q2])
+  @test area(setdiff(m, q3)) ≈ T(4) * u"m^2"
+  @test area(setdiff(q3, m)) ≈ T(2) * u"m^2"
+
+  # a disjoint polygon and two overlapping members
+  q1 = Quadrangle(cart(0, 0), cart(2, 0), cart(2, 2), cart(0, 2))
+  q2 = Quadrangle(cart(1, 0), cart(3, 0), cart(3, 2), cart(1, 2))
+  q3 = Quadrangle(cart(5, 0), cart(6, 0), cart(6, 1), cart(5, 1))
+  m = Multi([q1, q2])
+  u1 = m ∪ q3
+  u2 = q3 ∪ m
+  @test area(u1) ≈ T(7) * u"m^2"
+  @test area(u2) ≈ T(7) * u"m^2"
+  @test count(p -> cart(1.5, 1) ∈ p, parent(u1)) == 1
+  @test count(p -> cart(1.5, 1) ∈ p, parent(u2)) == 1
+
+  # overlapping members in both operands
+  q1 = Quadrangle(cart(0, 0), cart(2, 0), cart(2, 2), cart(0, 2))
+  q2 = Quadrangle(cart(1, 0), cart(3, 0), cart(3, 2), cart(1, 2))
+  q3 = Quadrangle(cart(2, 1), cart(4, 1), cart(4, 3), cart(2, 3))
+  q4 = Quadrangle(cart(3, 1), cart(5, 1), cart(5, 3), cart(3, 3))
+  m1 = Multi([q1, q2])
+  m2 = Multi([q3, q4])
+  @test area(m1 ∪ m2) ≈ T(11) * u"m^2"
+  @test area(m2 ∪ m1) ≈ T(11) * u"m^2"
+
+  # repeated members and a disjoint polygon
+  q1 = Quadrangle(cart(0, 0), cart(2, 0), cart(2, 2), cart(0, 2))
+  q2 = Quadrangle(cart(5, 0), cart(6, 0), cart(6, 1), cart(5, 1))
+  @test area(Multi([q1, q1]) ∪ q2) ≈ T(5) * u"m^2"
+
+  # only one disjoint member overlaps the other operand
+  q1 = Quadrangle(cart(0, 0), cart(2, 0), cart(2, 2), cart(0, 2))
+  q2 = Quadrangle(cart(5, 0), cart(6, 0), cart(6, 1), cart(5, 1))
+  q3 = Quadrangle(cart(1, 0), cart(3, 0), cart(3, 2), cart(1, 2))
+  @test area(Multi([q1, q2]) ∪ q3) ≈ T(7) * u"m^2"
+
+  # members sharing an edge and a disjoint polygon
+  q1 = Quadrangle(cart(0, 0), cart(2, 0), cart(2, 2), cart(0, 2))
+  q2 = Quadrangle(cart(2, 0), cart(3, 0), cart(3, 2), cart(2, 2))
+  q3 = Quadrangle(cart(5, 0), cart(6, 0), cart(6, 1), cart(5, 1))
+  @test length(parent(Multi([q1, q2]) ∪ q3)) == 2
+
+  # a member partially fills another member's hole
+  p = Pgon([cart.([(0, 0), (4, 0), (4, 4), (0, 4)]), cart.([(1, 1), (1, 3), (3, 3), (3, 1)])])
+  q1 = Quadrangle(cart(1, 1), cart(2, 1), cart(2, 3), cart(1, 3))
+  q2 = Quadrangle(cart(5, 0), cart(6, 0), cart(6, 1), cart(5, 1))
+  u = Multi([p, q1]) ∪ q2
+  @test length(parent(u)) == 2
+  @test area(u) ≈ T(15) * u"m^2"
+  @test cart(1.5, 2) ∈ u
+  @test cart(2.5, 2) ∉ u
 end
 
 @testitem "Domain booleans" setup = [Setup] begin
