@@ -1677,39 +1677,65 @@ end
   p3 = Pgon(cart.([(50, 50), (52, 50), (52, 52), (50, 52)]))
   m = Multi([p1, p2])
   @test setdiff(m, p3) == m
-end
 
-@testitem "Clipping overlapping MultiPolygon members" setup = [Setup] begin
-  rect(x₁, y₁, x₂, y₂) = Quadrangle(cart(x₁, y₁), cart(x₂, y₁), cart(x₂, y₂), cart(x₁, y₂))
-  a = rect(0, 0, 2, 2)
-  b = rect(1, 0, 3, 2)
-  far = rect(5, 0, 6, 1)
-  overlap = Multi([a, b])
+  # a strip clips overlapping members in either operand
+  q1 = Quadrangle(cart(0, 0), cart(2, 0), cart(2, 2), cart(0, 2))
+  q2 = Quadrangle(cart(1, 0), cart(3, 0), cart(3, 2), cart(1, 2))
+  q3 = Quadrangle(cart(0.5, -1), cart(1.5, -1), cart(1.5, 3), cart(0.5, 3))
+  m = Multi([q1, q2])
+  @test area(setdiff(m, q3)) ≈ T(4) * u"m^2"
+  @test area(setdiff(q3, m)) ≈ T(2) * u"m^2"
+  @test area(clip(m, q3, GreinerHormannClipping())) ≈ T(2) * u"m^2"
+  @test area(clip(q3, m, GreinerHormannClipping())) ≈ T(2) * u"m^2"
 
-  strip = rect(0.5, -1, 1.5, 3)
-  @test area(setdiff(overlap, strip)) ≈ T(4) * u"m^2"
-  @test area(setdiff(strip, overlap)) ≈ T(2) * u"m^2"
-  for (subject, other) in ((overlap, strip), (strip, overlap))
-    @test area(clip(subject, other, GreinerHormannClipping())) ≈ T(2) * u"m^2"
-  end
+  # a disjoint polygon and two overlapping members
+  q1 = Quadrangle(cart(0, 0), cart(2, 0), cart(2, 2), cart(0, 2))
+  q2 = Quadrangle(cart(1, 0), cart(3, 0), cart(3, 2), cart(1, 2))
+  q3 = Quadrangle(cart(5, 0), cart(6, 0), cart(6, 1), cart(5, 1))
+  m = Multi([q1, q2])
+  u1 = m ∪ q3
+  u2 = q3 ∪ m
+  @test area(u1) ≈ T(7) * u"m^2"
+  @test area(u2) ≈ T(7) * u"m^2"
+  @test count(p -> cart(1.5, 1) ∈ p, parent(u1)) == 1
+  @test count(p -> cart(1.5, 1) ∈ p, parent(u2)) == 1
 
-  for result in (overlap ∪ far, far ∪ overlap)
-    @test area(result) ≈ T(7) * u"m^2"
-    @test count(p -> cart(1.5, 1) ∈ p, parent(result)) == 1
-  end
+  # overlapping members in both operands
+  q1 = Quadrangle(cart(0, 0), cart(2, 0), cart(2, 2), cart(0, 2))
+  q2 = Quadrangle(cart(1, 0), cart(3, 0), cart(3, 2), cart(1, 2))
+  q3 = Quadrangle(cart(2, 1), cart(4, 1), cart(4, 3), cart(2, 3))
+  q4 = Quadrangle(cart(3, 1), cart(5, 1), cart(5, 3), cart(3, 3))
+  m1 = Multi([q1, q2])
+  m2 = Multi([q3, q4])
+  @test area(m1 ∪ m2) ≈ T(11) * u"m^2"
+  @test area(m2 ∪ m1) ≈ T(11) * u"m^2"
 
-  other = Multi([rect(2, 1, 4, 3), rect(3, 1, 5, 3)])
-  @test area(overlap ∪ other) ≈ area(other ∪ overlap) ≈ T(11) * u"m^2"
-  @test area(Multi([a, a]) ∪ far) ≈ T(5) * u"m^2"
-  @test area(Multi([a, far]) ∪ b) ≈ T(7) * u"m^2"
-  @test length(parent(Multi([a, rect(2, 0, 3, 2)]) ∪ far)) == 2
+  # repeated members and a disjoint polygon
+  q1 = Quadrangle(cart(0, 0), cart(2, 0), cart(2, 2), cart(0, 2))
+  q2 = Quadrangle(cart(5, 0), cart(6, 0), cart(6, 1), cart(5, 1))
+  @test area(Multi([q1, q1]) ∪ q2) ≈ T(5) * u"m^2"
 
-  frame = Pgon([cart.([(0, 0), (4, 0), (4, 4), (0, 4)]), cart.([(1, 1), (1, 3), (3, 3), (3, 1)])])
-  result = Multi([frame, rect(1, 1, 2, 3)]) ∪ far
-  @test length(parent(result)) == 2
-  @test area(result) ≈ T(15) * u"m^2"
-  @test cart(1.5, 2) ∈ result
-  @test cart(2.5, 2) ∉ result
+  # only one disjoint member overlaps the other operand
+  q1 = Quadrangle(cart(0, 0), cart(2, 0), cart(2, 2), cart(0, 2))
+  q2 = Quadrangle(cart(5, 0), cart(6, 0), cart(6, 1), cart(5, 1))
+  q3 = Quadrangle(cart(1, 0), cart(3, 0), cart(3, 2), cart(1, 2))
+  @test area(Multi([q1, q2]) ∪ q3) ≈ T(7) * u"m^2"
+
+  # members sharing an edge and a disjoint polygon
+  q1 = Quadrangle(cart(0, 0), cart(2, 0), cart(2, 2), cart(0, 2))
+  q2 = Quadrangle(cart(2, 0), cart(3, 0), cart(3, 2), cart(2, 2))
+  q3 = Quadrangle(cart(5, 0), cart(6, 0), cart(6, 1), cart(5, 1))
+  @test length(parent(Multi([q1, q2]) ∪ q3)) == 2
+
+  # a member partially fills another member's hole
+  p = Pgon([cart.([(0, 0), (4, 0), (4, 4), (0, 4)]), cart.([(1, 1), (1, 3), (3, 3), (3, 1)])])
+  q1 = Quadrangle(cart(1, 1), cart(2, 1), cart(2, 3), cart(1, 3))
+  q2 = Quadrangle(cart(5, 0), cart(6, 0), cart(6, 1), cart(5, 1))
+  u = Multi([p, q1]) ∪ q2
+  @test length(parent(u)) == 2
+  @test area(u) ≈ T(15) * u"m^2"
+  @test cart(1.5, 2) ∈ u
+  @test cart(2.5, 2) ∉ u
 end
 
 @testitem "Domain booleans" setup = [Setup] begin
