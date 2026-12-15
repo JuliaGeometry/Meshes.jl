@@ -33,17 +33,17 @@ function searchdists!(neighbors, distances, pₒ::Point, method::KNearestSearch{
   # adjust CRS of query point
   x = svec(convert(C, coords(pₒ)))
 
-  inds, dists = knn(tree, x, k, true)
+  inds, dists = knn(tree, x, k)
 
   if isnothing(mask)
-    nneigh = k
-    @inbounds for i in 1:k
+    nneigh = length(inds)
+    @inbounds for i in eachindex(inds, dists)
       neighbors[i] = inds[i]
       distances[i] = dists[i] * u
     end
   else
     nneigh = 0
-    @inbounds for i in 1:k
+    @inbounds for i in eachindex(inds, dists)
       if mask[inds[i]]
         nneigh += 1
         neighbors[nneigh] = inds[i]
