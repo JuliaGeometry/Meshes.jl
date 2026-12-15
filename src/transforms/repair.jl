@@ -109,9 +109,18 @@ end
 # --------------
 
 function apply(::Repair{3}, mesh::Mesh)
-  elems = elements(topology(mesh))
-  connec = [c for (c, g) in zip(elems, elements(mesh)) if ispositive(measure(g))]
-  SimpleMesh(vertices(mesh), connec), nothing
+  vert = vertices(mesh)
+  topo = topology(mesh)
+
+  connec = let
+    cs = elements(topo)
+    gs = elements(mesh)
+    [c for (c, g) in zip(cs, gs) if ispositive(measure(g))]
+  end
+
+  rmesh = SimpleMesh(vert, connec)
+
+  rmesh, nothing
 end
 
 # --------------
