@@ -3,7 +3,7 @@
 # ------------------------------------------------------------------
 
 """
-    merge(object₁, object₂, ...)
+    merge(object, others...)
 
 Merge the objects into a single object.
 
@@ -13,8 +13,9 @@ accordingly. Geometries are merged into a `Multi`
 geometry. Geometries are discretized before they are
 merged with meshes. A single object is returned as is.
 """
-function Base.merge(m₁::Mesh, m₂::Mesh, ms::Mesh...)
-  meshes = [m₁, m₂, ms...]
+function Base.merge(mesh::Mesh, others::Mesh...)
+  isempty(others) && return mesh
+  meshes = [mesh, others...]
 
   # concatenate vertices
   points = reduce(vcat, [vertices(m) for m in meshes])
@@ -34,12 +35,11 @@ function Base.merge(m₁::Mesh, m₂::Mesh, ms::Mesh...)
   SimpleMesh(points, connec)
 end
 
-Base.merge(g₁::Geometry, g₂::Geometry, gs::Geometry...) = Multi(reduce(vcat, [_parts(g) for g in [g₁, g₂, gs...]]))
+Base.merge(geom::Geometry, others::Geometry...) =
+  isempty(others) ? geom : Multi(reduce(vcat, [_parts(g) for g in [geom, others...]]))
 
-Base.merge(o₁::Union{Geometry,Mesh}, o₂::Union{Geometry,Mesh}, os::Union{Geometry,Mesh}...) =
-  merge(map(discretize, [o₁, o₂, os...])...)
-
-Base.merge(object::Union{Geometry,Mesh}) = object
+Base.merge(object::Union{Geometry,Mesh}, others::Union{Geometry,Mesh}...) =
+  merge(map(discretize, [object, others...])...)
 
 _parts(m::Multi) = parent(m)
 _parts(g::Geometry) = [g]
