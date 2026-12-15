@@ -38,7 +38,7 @@ function searchdists!(neighbors, distances, pₒ::Point, method::KBallSearch{C};
   # adjust CRS of query point
   x = svec(convert(C, coords(pₒ)))
 
-  inds, dists = knn(t, x, k, true)
+  inds, dists = knn(t, x, k)
 
   # keep neighbors inside ball
   keep = dists .≤ r
@@ -47,7 +47,7 @@ function searchdists!(neighbors, distances, pₒ::Point, method::KBallSearch{C};
   isnothing(mask) || (keep .*= mask[inds])
 
   nneigh = 0
-  @inbounds for i in 1:k
+  @inbounds for i in eachindex(inds, dists)
     if keep[i]
       nneigh += 1
       neighbors[nneigh] = inds[i]
