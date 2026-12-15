@@ -28,19 +28,22 @@ apply(transform::Erode, box::Box) = apply(transform, aspoly(box))
 
 function apply(transform::Erode, ball::Ball)
   δ = transform.δ
+  c = center(ball)
   r = radius(ball) - δ
-  ispositive(r) || return nothing, nothing
-  aspoly(Ball(center(ball), r)), nothing
+  b = ispositive(r) ? Ball(c, r) : nothing
+  aspoly(b), nothing
 end
 
 apply(transform::Erode, poly::Polygon) = _erode(poly, transform.δ), nothing
 
-# members are merged first, so that a shared edge is not eroded
-apply(transform::Erode, multi::Multi) = _erode(reduce(∪, parent(multi)), transform.δ), nothing
+function apply(transform::Erode, multi::Multi)
+  united = reduce(∪, parent(multi))
+  _erode(united, transform.δ), nothing
+end
 
 function apply(transform::Erode, dom::Domain)
   geoms = filter(!isnothing, [transform(g) for g in dom])
   (isempty(geoms) ? nothing : GeometrySet(geoms)), nothing
 end
 
-_erode(geom, δ) = setdiff(geom, Dilate(δ)(boundary(geom)))
+_erode(g, δ) = setdiff(g, Dilate(δ)(boundary(g)))
