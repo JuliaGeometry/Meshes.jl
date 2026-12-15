@@ -2655,6 +2655,41 @@ end
   @test_throws ArgumentError Dilate(T(-1.0))
 end
 
+@testitem "Erode" setup = [Setup] begin
+  # Box
+  b = Box(cart(0, 0), cart(10, 10))
+  @test area(b |> Erode(T(1.0))) ≈ T(64) * u"m^2"
+  @test isnothing(b |> Erode(T(6.0)))
+
+  # Ball
+  b = Ball(cart(0, 0), T(2.0))
+  @test area(b |> Erode(T(1.0))) ≈ T(π) * u"m^2" atol=1e-1u"m^2"
+  @test isnothing(b |> Erode(T(2.0)))
+
+  # Polygon
+  t = Triangle(cart(0, 0), cart(10, 0), cart(0, 10))
+  @test area(t |> Erode(T(1.0))) ≈ T(0.5) * (8 - √T(2))^2 * u"m^2"
+  p = Pgon(cart.([(0, 0), (10, 0), (10, 10), (0, 10)]), cart.([(4, 4), (4, 6), (6, 6), (6, 4)]))
+  @test area(p |> Erode(T(1.0))) ≈ T(52 - π) * u"m^2" atol=1e-1u"m^2"
+
+  # Multi
+  m = Multi([Box(cart(0, 0), cart(4, 4)), Box(cart(4, 0), cart(8, 4))])
+  @test area(m |> Erode(T(1.0))) ≈ T(12) * u"m^2"
+  m = Multi([Box(cart(0, 0), cart(4, 4)), Box(cart(5, 0), cart(9, 4))])
+  @test area(m |> Erode(T(1.0))) ≈ T(8) * u"m^2"
+
+  # Domain
+  g = GeometrySet([Box(cart(0, 0), cart(10, 10)), Box(cart(20, 0), cart(21, 1))])
+  d = g |> Erode(T(1.0))
+  @test nelements(d) == 1
+  @test area(d[1]) ≈ T(64) * u"m^2"
+  @test isnothing(GeometrySet([Box(cart(0, 0), cart(1, 1))]) |> Erode(T(1.0)))
+
+  # invalid erosion radius
+  @test_throws ArgumentError Erode(T(0.0))
+  @test_throws ArgumentError Erode(T(-1.0))
+end
+
 @testitem "Smoothing" setup = [Setup] begin
   @test !isaffine(LambdaMuSmoothing)
   n, λ, μ = 30, T(0.5), T(0)

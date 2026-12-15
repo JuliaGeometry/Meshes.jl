@@ -103,6 +103,7 @@ include("transforms/slice.jl")
 include("transforms/repair.jl")
 include("transforms/bridge.jl")
 include("transforms/dilate.jl")
+include("transforms/erode.jl")
 include("transforms/smoothing.jl")
 
 # --------------
