@@ -32,11 +32,11 @@ end
 
 # general meshes are refined with adaptive edge refinement
 function refine(mesh::Mesh, method::MaxLengthRefinement)
-  while true
-    rmesh = refine(mesh, EdgeRefinement(e -> length(e) > method.length))
-    nelements(rmesh) == nelements(mesh) && return mesh
-    mesh = rmesh
+  pred(e) = length(e) > method.length
+  while _anyedge(pred, mesh)
+    mesh = refine(mesh, EdgeRefinement(pred))
   end
+  mesh
 end
 
 #------------------
@@ -44,6 +44,17 @@ end
 #------------------
 
 _iscoarse(grid::Grid, len) = any(g -> _maxside(g) > len, _elements(grid))
+
+# checks the edges of the elements without building the topology,
+# which is much faster than a refinement pass that changes nothing
+function _anyedge(pred, mesh)
+  verts = vertices(mesh)
+  any(elements(topology(mesh))) do elem
+    inds = indices(elem)
+    n = length(inds)
+    any(i -> pred(Segment(verts[inds[i]], verts[inds[mod1(i + 1, n)]])), 1:n)
+  end
+end
 
 _elements(grid::Grid) = (grid[begin], grid[(begin + end) ÷ 2], grid[end])
 
