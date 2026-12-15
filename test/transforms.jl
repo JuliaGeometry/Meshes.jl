@@ -2656,6 +2656,9 @@ end
 end
 
 @testitem "Erode" setup = [Setup] begin
+  # Point
+  @test isnothing(cart(0, 0) |> Erode(T(1.0)))
+
   # Box
   b = Box(cart(0, 0), cart(10, 10))
   @test area(b |> Erode(T(1.0))) ≈ T(64) * u"m^2"
@@ -2665,6 +2668,11 @@ end
   b = Ball(cart(0, 0), T(2.0))
   @test area(b |> Erode(T(1.0))) ≈ T(π) * u"m^2" atol=1e-1u"m^2"
   @test isnothing(b |> Erode(T(2.0)))
+
+  # Chain
+  @test isnothing(Segment(cart(0, 0), cart(1, 0)) |> Erode(T(1.0)))
+  @test isnothing(Rope(cart(0, 0), cart(1, 0), cart(1, 1)) |> Erode(T(1.0)))
+  @test isnothing(Ring(cart(0, 0), cart(1, 0), cart(1, 1)) |> Erode(T(1.0)))
 
   # Polygon
   t = Triangle(cart(0, 0), cart(10, 0), cart(0, 10))
@@ -2677,6 +2685,8 @@ end
   @test area(m |> Erode(T(1.0))) ≈ T(12) * u"m^2"
   m = Multi([Box(cart(0, 0), cart(4, 4)), Box(cart(5, 0), cart(9, 4))])
   @test area(m |> Erode(T(1.0))) ≈ T(8) * u"m^2"
+  @test isnothing(Multi([cart(0, 0), cart(1, 1)]) |> Erode(T(1.0)))
+  @test isnothing(Multi([Rope(cart(0, 0), cart(1, 0)), Rope(cart(2, 0), cart(3, 0))]) |> Erode(T(1.0)))
 
   # Domain
   g = GeometrySet([Box(cart(0, 0), cart(10, 10)), Box(cart(20, 0), cart(21, 1))])
@@ -2684,6 +2694,10 @@ end
   @test nelements(d) == 1
   @test area(d[1]) ≈ T(64) * u"m^2"
   @test isnothing(GeometrySet([Box(cart(0, 0), cart(1, 1))]) |> Erode(T(1.0)))
+
+  # parameters
+  @test TB.parameters(Erode(T(1.0))) == (; δ=T(1.0) * u"m")
+  @test Erode() == Erode(1.0)
 
   # invalid erosion radius
   @test_throws ArgumentError Erode(T(0.0))

@@ -24,6 +24,8 @@ Erode() = Erode(1.0u"m")
 
 parameters(t::Erode) = (; δ=t.δ)
 
+apply(::Erode, ::Point) = nothing, nothing
+
 apply(transform::Erode, box::Box) = apply(transform, aspoly(box))
 
 function apply(transform::Erode, ball::Ball)
@@ -33,9 +35,12 @@ function apply(transform::Erode, ball::Ball)
   (ispositive(r) ? aspoly(Ball(c, r)) : nothing), nothing
 end
 
+apply(::Erode, ::Chain) = nothing, nothing
+
 apply(transform::Erode, poly::Polygon) = _erode(poly, transform.δ), nothing
 
 function apply(transform::Erode, multi::Multi)
+  paramdim(multi) < 2 && return nothing, nothing
   united = reduce(∪, parent(multi))
   _erode(united, transform.δ), nothing
 end
