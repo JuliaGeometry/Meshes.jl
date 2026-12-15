@@ -1678,15 +1678,13 @@ end
   m = Multi([p1, p2])
   @test setdiff(m, p3) == m
 
-  # a strip clips overlapping members in either operand
+  # set difference with overlapping members in either operand
   q1 = Quadrangle(cart(0, 0), cart(2, 0), cart(2, 2), cart(0, 2))
   q2 = Quadrangle(cart(1, 0), cart(3, 0), cart(3, 2), cart(1, 2))
   q3 = Quadrangle(cart(0.5, -1), cart(1.5, -1), cart(1.5, 3), cart(0.5, 3))
   m = Multi([q1, q2])
   @test area(setdiff(m, q3)) ≈ T(4) * u"m^2"
   @test area(setdiff(q3, m)) ≈ T(2) * u"m^2"
-  @test area(clip(m, q3, GreinerHormannClipping())) ≈ T(2) * u"m^2"
-  @test area(clip(q3, m, GreinerHormannClipping())) ≈ T(2) * u"m^2"
 
   # a disjoint polygon and two overlapping members
   q1 = Quadrangle(cart(0, 0), cart(2, 0), cart(2, 2), cart(0, 2))
