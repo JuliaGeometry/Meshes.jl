@@ -23,7 +23,9 @@ function traverse(domain, path::SourcePath)
   assertion(length(sources) ≤ nelements(domain), "more sources than points in object")
 
   # fit search tree
-  kdtree = KDTree([svec(centroid(domain, s)) for s in sources])
+  kdtree = KDTree(map(sources) do s
+    CoordRefSystems.raw(coords(centroid(domain, s)))
+  end)
 
   # other locations that are not sources
   others = setdiff(1:nelements(domain), sources)
@@ -33,7 +35,9 @@ function traverse(domain, path::SourcePath)
 
   # compute distances to sources
   dists = map(batches) do batch
-    xs = [svec(centroid(domain, b)) for b in batch]
+    xs = map(batch) do b
+      CoordRefSystems.raw(coords(centroid(domain, b)))
+    end
     _, ds = nn(kdtree, xs)
     ds
   end

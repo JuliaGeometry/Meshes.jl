@@ -36,7 +36,7 @@ function searchdists!(neighbors, distances, pₒ::Point, method::KBallSearch{C};
   u = unit(lentype(C))
 
   # adjust CRS of query point
-  x = svec(convert(C, coords(pₒ)))
+  x = CoordRefSystems.raw(convert(C, coords(pₒ)))
 
   inds, dists = knn(t, x, k)
 

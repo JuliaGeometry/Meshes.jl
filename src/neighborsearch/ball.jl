@@ -28,7 +28,7 @@ function search(pₒ::Point, method::BallSearch{C}; mask=nothing) where {C<:CRS}
   r = method.radius
 
   # adjust CRS of query point
-  x = svec(convert(C, coords(pₒ)))
+  x = CoordRefSystems.raw(convert(C, coords(pₒ)))
 
   inds = inrange(t, x, r)
 
