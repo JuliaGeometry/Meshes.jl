@@ -30,8 +30,7 @@ function apply(transform::Erode, ball::Ball)
   δ = transform.δ
   c = center(ball)
   r = radius(ball) - δ
-  b = ispositive(r) ? Ball(c, r) : nothing
-  aspoly(b), nothing
+  (ispositive(r) ? aspoly(Ball(c, r)) : nothing), nothing
 end
 
 apply(transform::Erode, poly::Polygon) = _erode(poly, transform.δ), nothing
