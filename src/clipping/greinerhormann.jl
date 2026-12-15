@@ -33,6 +33,8 @@ function clip(subject, other, method::GreinerHormannClipping)
   # determine the type of clipping operation to perform
   op = method.operation
 
+  op == :∩ && !intersects(boundingbox(subject), boundingbox(other)) && return nothing
+
   srings = _ghunionrings(subject)
   orings = _ghunionrings(other)
 
@@ -134,6 +136,12 @@ function _ghintersect(rings₁, rings₂)
   vs₁ = [_ghvertices(P, r) for r in rings₁]
   vs₂ = [_ghvertices(P, r) for r in rings₂]
 
+  boxes₁ = map(boundingbox, vs₁)
+  boxes₂ = map(boundingbox, vs₂)
+  candidates = map(boxes₁) do box₁
+    findall(box₂ -> intersects(box₁, box₂), boxes₂)
+  end
+
   # events attached to original vertices, and inserted along edges
   tag₁ = [Vector{Vector{Int}}(undef, length(v)) for v in vs₁]
   tag₂ = [Vector{Vector{Int}}(undef, length(v)) for v in vs₂]
@@ -144,7 +152,7 @@ function _ghintersect(rings₁, rings₂)
   for r₁ in eachindex(vs₁), i in eachindex(vs₁[r₁])
     a₁ = vs₁[r₁][i]
     b₁ = vs₁[r₁][i + 1]
-    for r₂ in eachindex(vs₂), j in eachindex(vs₂[r₂])
+    for r₂ in candidates[r₁], j in eachindex(vs₂[r₂])
       a₂ = vs₂[r₂][j]
       b₂ = vs₂[r₂][j + 1]
 
