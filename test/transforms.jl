@@ -2680,7 +2680,15 @@ end
   p = Pgon(cart.([(0, 0), (10, 0), (10, 10), (0, 10)]), cart.([(4, 4), (4, 6), (6, 6), (6, 4)]))
   @test area(p |> Erode(T(1.0))) ≈ T(52 - π) * u"m^2" atol=1e-1u"m^2"
 
-  # Multi
+  # MultiPoint
+  @test isnothing(Multi([cart(0, 0), cart(1, 1)]) |> Erode(T(1.0)))
+
+  # MultiChain
+  @test isnothing(Multi([Segment(cart(0, 0), cart(1, 0))]) |> Erode(T(1.0)))
+  @test isnothing(Multi([Rope(cart(0, 0), cart(1, 0), cart(1, 1))]) |> Erode(T(1.0)))
+  @test isnothing(Multi([Ring(cart(0, 0), cart(1, 0), cart(1, 1))]) |> Erode(T(1.0)))
+
+  # MultiGeometry
   m = Multi([Box(cart(0, 0), cart(4, 4)), Box(cart(4, 0), cart(8, 4))])
   @test area(m |> Erode(T(1.0))) ≈ T(12) * u"m^2"
   m = Multi([Box(cart(0, 0), cart(4, 4)), Box(cart(5, 0), cart(9, 4))])
