@@ -40,9 +40,13 @@ apply(::Erode, ::Chain) = nothing, nothing
 apply(transform::Erode, poly::Polygon) = _erode(poly, transform.δ), nothing
 
 function apply(transform::Erode, multi::Multi)
-  paramdim(multi) < 2 && return nothing, nothing
-  united = reduce(∪, parent(multi))
-  _erode(united, transform.δ), nothing
+  eroded = if paramdim(multi) < 2
+    nothing
+  else
+    united = reduce(∪, parent(multi))
+    _erode(united, transform.δ)
+  end
+  eroded, nothing
 end
 
 function apply(transform::Erode, dom::Domain)
