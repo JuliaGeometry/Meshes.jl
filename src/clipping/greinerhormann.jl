@@ -136,10 +136,12 @@ function _ghintersect(rings₁, rings₂)
   vs₁ = [_ghvertices(P, r) for r in rings₁]
   vs₂ = [_ghvertices(P, r) for r in rings₂]
 
-  boxes₁ = map(boundingbox, vs₁)
-  boxes₂ = map(boundingbox, vs₂)
-  candidates = map(boxes₁) do box₁
-    findall(box₂ -> intersects(box₁, box₂), boxes₂)
+  boxes₁ = map(_ghpaddedbox, vs₁)
+  boxes₂ = map(_ghpaddedbox, vs₂)
+  candidates = map(boxes₁) do (box₁, prune₁)
+    findall(boxes₂) do (box₂, prune₂)
+      !prune₁ || !prune₂ || intersects(box₁, box₂)
+    end
   end
 
   # events attached to original vertices, and inserted along edges
@@ -242,6 +244,28 @@ function _ghintersect(rings₁, rings₂)
   end
 
   list₁, list₂
+end
+
+# return the ring box and whether it can be used for pruning
+function _ghpaddedbox(vs::CircularVector)
+  box = boundingbox(vs)
+  padding = _ghpadding(vs)
+  isnothing(padding) && return box, false
+
+  lo, hi = extrema(box)
+  offset = Vec(padding, padding)
+  Box(lo - offset, hi + offset), true
+end
+
+function _ghpadding(vs::CircularVector)
+  shortest, longest = extrema(norm(vs[i + 1] - vs[i]) for i in eachindex(vs))
+  iszero(shortest) && return nothing
+
+  ℒ = lentype(first(vs))
+  τλ = atol(numtype(ℒ))
+  τarea = atol(typeof(oneunit(ℒ)^2))
+
+  τλ * longest + 2 * τarea / shortest + atol(ℒ)
 end
 
 # vertices of the ring in the point type `P`
