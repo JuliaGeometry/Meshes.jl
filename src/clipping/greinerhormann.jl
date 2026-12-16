@@ -550,7 +550,13 @@ end
 # the ring of the other polygon that the whole component lies on, if any
 function _ghonring(list, range, rings)
   all(i -> list.verts[i].intersect, range) || return nothing
-  findfirst(r -> all(i -> sideof(list.verts[i].point, r) == ON, range), rings)
+  # an edge between two vertices on the ring can still cross the inside or the outside
+  onring(r) = all(range) do i
+    p = list.verts[i].point
+    q = list.verts[_ghnext(list, i)].point
+    sideof(p, r) == ON && _ghmidpoint(p, q) ∈ r
+  end
+  findfirst(onring, rings)
 end
 
 # ----------------
