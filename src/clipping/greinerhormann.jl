@@ -536,7 +536,13 @@ function _ghinner(list, rings; inside, common)
     j = _ghonring(list, range, rings)
     keep = if isnothing(j)
       start = _ghstart(list, range, rings)
-      isnothing(start) ? false : last(start) == inside
+      if isnothing(start)
+        # every vertex and edge midpoint lies on the other polygon, so test a point inside the ring
+        point = _ghinnerpoint([list.verts[i].point for i in range], rings)
+        isnothing(point) ? false : _ghinside(point, rings) == inside
+      else
+        last(start) == inside
+      end
     else
       # the component lies on a ring of the other polygon, and the two bound the
       # same region only when they wind the same way
@@ -545,6 +551,25 @@ function _ghinner(list, rings; inside, common)
     keep && push!(inner, [list.verts[i].point for i in range])
   end
   inner
+end
+
+# centroid of an ear of the ring that is off the rings of the other polygon, if any
+function _ghinnerpoint(points, rings)
+  pts = CircularVector(_ghsimplify(points))
+  n = length(pts)
+  n < 3 && return nothing
+  o = orientation(Ring(collect(pts)))
+  for i in 1:n
+    A, B, C = pts[i - 1], pts[i], pts[i + 1]
+    s = signarea(A, B, C)
+    (o == CCW ? ispositive(s) : isnegative(s)) || continue
+    Δ = Triangle(A, B, C)
+    any(k -> k ∉ (mod1(i - 1, n), i, mod1(i + 1, n)) && pts[k] ∈ Δ, 1:n) && continue
+    G = centroid(Δ)
+    any(r -> sideof(G, r) == ON, rings) && continue
+    return G
+  end
+  nothing
 end
 
 # the ring of the other polygon that the whole component lies on, if any
