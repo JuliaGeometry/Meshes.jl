@@ -154,3 +154,12 @@ SUITE["integration"]["tetrahedron"] = @benchmarkable integral(p -> 1, $tet)
 SUITE["centroid"] = BenchmarkGroup()
 
 SUITE["centroid"]["pgon"] = @benchmarkable centroid($poly5)
+
+# -----------
+# TRANSFORMS
+# -----------
+
+SUITE["transforms"] = BenchmarkGroup()
+
+SUITE["transforms"]["Dilate"] = @benchmarkable Dilate(0.1)($poly1)
+SUITE["transforms"]["Erode"] = @benchmarkable Erode(0.1)($poly1)
