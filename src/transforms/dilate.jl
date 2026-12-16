@@ -3,7 +3,7 @@
 # ------------------------------------------------------------------
 
 """
-    Dilate(δ=0)
+    Dilate(δ=1m)
 
 Morphological dilation with radius `δ`.
 """

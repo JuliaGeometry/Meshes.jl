@@ -639,6 +639,7 @@ export
   Repair,
   Bridge,
   Dilate,
+  Erode,
   LambdaMuSmoothing,
   LaplaceSmoothing,
   TaubinSmoothing,
