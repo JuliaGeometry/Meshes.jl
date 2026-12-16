@@ -16,62 +16,74 @@ function partitioninds(::AbstractRNG, domain::Domain, ::ComponentsPartition)
 end
 
 function components(elems::AbstractVector{<:Connectivity})
-  # initialize list of connected components
-  comps = [[firstindex(elems)]]
+  # an element joins the current component once ≥2 of its vertices
+  # were seen, and ready elements join in sweeps that follow the order
+  # of the elements, starting again from the first one at the end
+  einds = collect(eachindex(elems))
+  offsets, incident = _incidence(elems, einds)
 
-  # initialize list of seen vertices
-  seen = Set{Int}()
-  for v in indices(first(elems))
-    push!(seen, v)
+  seen = falses(length(offsets) - 1)
+  nseen = zeros(Int, length(einds))
+  taken = falses(length(einds))
+  ready = falses(length(einds))
+  nready = Ref(0)
+
+  function add!(comp, i)
+    push!(comp, einds[i])
+    taken[i] = true
+    if ready[i]
+      ready[i] = false
+      nready[] -= 1
+    end
+    for v in indices(elems[einds[i]])
+      seen[v] && continue
+      seen[v] = true
+      for k in offsets[v]:(offsets[v + 1] - 1)
+        j = incident[k]
+        nseen[j] += 1
+        if !taken[j] && !ready[j] && nseen[j] > 1
+          ready[j] = true
+          nready[] += 1
+        end
+      end
+    end
   end
 
-  # remaining elements to process
-  remaining = collect(eachindex(elems)[2:end])
+  comps = Vector{Int}[]
+  start = findfirst(!, taken)
+  while !isnothing(start)
+    # start a new component with the first remaining element
+    comp = Int[]
+    push!(comps, comp)
+    add!(comp, start)
 
-  added = false
-  while !isempty(remaining)
-    iter = 1
-    while iter ≤ length(remaining)
-      elem = elems[remaining[iter]]
-
-      # manually union-split most common polytopes
-      # for type stability and maximum performance
-      isadjacent = if elem isa Connectivity{Triangle,3}
-        adjelem!(seen, elem)
-      elseif elem isa Connectivity{Quadrangle,4}
-        adjelem!(seen, elem)
-      else
-        adjelem!(seen, elem)
-      end
-
-      if isadjacent
-        push!(last(comps), popat!(remaining, iter))
-        added = true
-      else
-        iter += 1
-      end
+    i = start
+    while nready[] > 0
+      next = findnext(ready, i)
+      i = isnothing(next) ? findfirst(ready) : next
+      add!(comp, i)
     end
 
-    if added
-      # new vertices were "seen" while iterating `remaining`, so
-      # we need to iterate again because there may be elements
-      # which are now adjacent with the newly "seen" vertices
-      added = false
-    elseif !isempty(remaining)
-      # there are more elements, but none are adjacent to
-      # previously seen elements; pop a new element from
-      # the original list to start a new connected component
-      push!(comps, Int[])
-      push!(last(comps), popfirst!(remaining))
-
-      # a disconnected component means that ≥n-1 vertices in
-      # the newest element haven't been "seen"; it's possible
-      # the new component is connected by a single vertex
-      for v in indices(elems[last(last(comps))])
-        push!(seen, v)
-      end
-    end
+    start = findnext(!, taken, start)
   end
 
   comps
+end
+
+# elements incident to each vertex, where the elements
+# of vertex v are incident[offsets[v]:(offsets[v + 1] - 1)]
+function _incidence(elems, einds)
+  nverts = maximum(e -> maximum(indices(e)), elems)
+  counts = zeros(Int, nverts)
+  for e in elems, v in indices(e)
+    counts[v] += 1
+  end
+  offsets = cumsum([1; counts])
+  incident = Vector{Int}(undef, last(offsets) - 1)
+  next = offsets[1:nverts]
+  for (i, e) in enumerate(einds), v in indices(elems[e])
+    incident[next[v]] = i
+    next[v] += 1
+  end
+  offsets, incident
 end

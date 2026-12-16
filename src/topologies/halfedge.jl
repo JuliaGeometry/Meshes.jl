@@ -374,18 +374,6 @@ Base.convert(::Type{HalfEdgeTopology}, t::Topology) = HalfEdgeTopology(collect(e
 # permutation of elements in adjacent-first order
 adjsortperm(elems::AbstractVector{<:Connectivity}) = reduce(vcat, components(elems))
 
-# update seen vertices if there are ≥2 common indices
-function adjelem!(seen, elem)
-  inds = indices(elem)
-  if count(∈(seen), inds) > 1
-    for v in inds
-      push!(seen, v)
-    end
-    return true
-  end
-  return false
-end
-
 # true if the half-edges already contain the indices
 function anyhalf(half4pair, inds)
   n = length(inds)
