@@ -9,7 +9,7 @@ A method for searching `k` nearest neighbors in `domain` according to `distance`
 
 If `soft` is `true`, the search will consider the first `k` nearest neighbors
 that satisfy the mask, otherwise only the true `k` nearest neighbors will be
-filtered according to the mask.
+filtered by the mask.
 """
 struct KNearestSearch{C<:CRS,T} <: BoundedNeighborSearchMethod
   tree::T
