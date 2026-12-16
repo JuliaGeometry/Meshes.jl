@@ -19,6 +19,7 @@ using Distances: Euclidean, Mahalanobis
 using Rotations: Rotation, QuatRotation, Angle2d
 using Rotations: rotation_between
 using NearestNeighbors: KDTree, BallTree
+using NearestNeighbors: FilteredTree
 using NearestNeighbors: nn, knn, inrange
 using DelaunayTriangulation: triangulate, voronoi
 using DelaunayTriangulation: each_solid_triangle

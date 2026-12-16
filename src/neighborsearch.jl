@@ -79,7 +79,7 @@ end
 
 function search(pₒ::Point, method::BoundedNeighborSearchMethod; mask=nothing)
   neighbors = Vector{Int}(undef, maxneighbors(method))
-  nneigh = search!(neighbors, pₒ, method; mask=mask)
+  nneigh = search!(neighbors, pₒ, method; mask)
   view(neighbors, 1:nneigh)
 end
 
