@@ -23,7 +23,8 @@ function KNearestSearch(domain::D, k::Int; distance=EuclideanDistance(), soft=tr
   KNearestSearch{C,typeof(t)}(t, soft, k)
 end
 
-KNearestSearch(geoms, k; distance=EuclideanDistance(), soft=true) = KNearestSearch(GeometrySet(geoms), k; distance, soft)
+KNearestSearch(geoms, k; distance=EuclideanDistance(), soft=true) =
+  KNearestSearch(GeometrySet(geoms), k; distance, soft)
 
 maxneighbors(method::KNearestSearch) = method.k
 
