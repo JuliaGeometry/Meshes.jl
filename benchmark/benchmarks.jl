@@ -28,6 +28,7 @@ multi2 = Multi([Pgon((3i + 0.5, 0.25), (3i + 1.5, 0.25), (3i+1.5, 1.25), (3i + 0
 grid = CartesianGrid(100, 100)
 mesh1 = discretize(Sphere((0, 0, 0), 1))
 mesh2 = refine(discretize(poly4), MaxLengthRefinement(0.3))
+mesh3 = discretize(poly4)
 search1 = KNearestSearch(grid, 20)
 search2 = BallSearch(grid, MetricBall(30))
 search3 = KBallSearch(grid, 20, MetricBall(30))
@@ -51,6 +52,14 @@ SUITE["clipping"]["GreinerHormann"] = @benchmarkable clip($poly1, $poly2, Greine
 SUITE["discretization"] = BenchmarkGroup()
 
 SUITE["discretization"]["simplexify"] = @benchmarkable simplexify($mesh1)
+
+# -----------
+# REFINEMENT
+# -----------
+
+SUITE["refinement"] = BenchmarkGroup()
+
+SUITE["refinement"]["maxlength"] = @benchmarkable refine($mesh3, MaxLengthRefinement(0.3))
 
 # ---------
 # TOPOLOGY
