@@ -44,18 +44,18 @@ end
 # HELPER FUNCTIONS
 #------------------
 
-_iscoarse(grid::Grid, len) = any(g -> _maxside(g) > len, _elements(grid))
-
 # checks the edges of the elements without building the topology,
 # which is much faster than a refinement pass that changes nothing
 function _anyedge(pred, mesh)
-  verts = vertices(mesh)
-  any(elements(topology(mesh))) do elem
-    inds = indices(elem)
-    n = length(inds)
-    any(i -> pred(Segment(verts[inds[i]], verts[inds[mod1(i + 1, n)]])), 1:n)
+  v = vertices(mesh)
+  any(elements(topology(mesh))) do e
+    I = indices(e)
+    n = length(I)
+    any(i -> pred(Segment(v[I[i]], v[I[mod1(i + 1, n)]])), 1:n)
   end
 end
+
+_iscoarse(grid::Grid, len) = any(g -> _maxside(g) > len, _elements(grid))
 
 _elements(grid::Grid) = (grid[begin], grid[(begin + end) ÷ 2], grid[end])
 
