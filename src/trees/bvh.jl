@@ -109,6 +109,28 @@ end
 # HELPER FUNCTIONS
 # -----------------
 
+# connected groups of intersecting bounding boxes
+function _boxgroups(boxes)
+  tree = BVHTree(boxes)
+  seen = falses(length(boxes))
+  groups = Vector{Int}[]
+  for i in eachindex(boxes)
+    seen[i] && continue
+    group = [i]
+    seen[i] = true
+    for j in group
+      foreachcandidate(boxes[j], tree) do k
+        if !seen[k]
+          push!(group, k)
+          seen[k] = true
+        end
+      end
+    end
+    push!(groups, group)
+  end
+  groups
+end
+
 function _bvhnnodes(nboxes, leafsize)
   width = prevpow(2, cld(nboxes, leafsize))
   n, p = divrem(nboxes, width)
