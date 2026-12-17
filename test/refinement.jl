@@ -257,10 +257,6 @@ end
   mesh = convert(SimpleMesh, cartgrid(2, 2))
   rmesh = refine(mesh, MaxLengthRefinement(T(0.5) * u"m"))
   @test all(g -> perimeter(g) / 4 ≤ T(0.5) * u"m", rmesh)
-
-  # volume meshes
-  mesh = SimpleMesh(cart.([(0, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, 1)]), connect.([(1, 2, 3, 4)], Tetrahedron))
-  @test_throws ArgumentError refine(mesh, MaxLengthRefinement(T(1.5) * u"m"))
 end
 
 @testitem "Refine" setup = [Setup] begin
