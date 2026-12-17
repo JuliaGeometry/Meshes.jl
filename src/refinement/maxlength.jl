@@ -32,6 +32,7 @@ end
 
 # general meshes are refined with adaptive edge refinement
 function refine(mesh::Mesh, method::MaxLengthRefinement)
+  paramdim(mesh) ≤ 2 || throw(ArgumentError("MaxLengthRefinement only defined for 1D and 2D meshes"))
   pred(e) = length(e) > method.length
   while _anyedge(pred, mesh)
     mesh = refine(mesh, EdgeRefinement(pred))
