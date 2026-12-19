@@ -3,10 +3,16 @@
 # ------------------------------------------------------------------
 
 """
-    DelaunayTriangulation([rng])
+    DelaunayTriangulation([rng]; minangle=0, maxarea=Inf)
 
 Constrained Delaunay triangulation of polygons.
 Optionally, specify the random number generator `rng`.
+
+If `minangle` or `maxarea` is given, points are added to improve the triangles.
+Their angles are at least `minangle` (in degrees by default).
+Their areas are at most `maxarea` (in square meters by default).
+If the polygon has corners with a smaller angle than `minangle`, some triangles can have smaller angles.
+These options are only available for 2D polygons.
 
 ## References
 
@@ -14,20 +20,79 @@ Optionally, specify the random number generator `rng`.
 
 ### Notes
 
-Wraps DelaunayTriangulation.jl. For any internal errors, file an issue at 
+Wraps DelaunayTriangulation.jl. With `minangle` above about 33.9 degrees, the refinement may not converge.
+For any internal errors, file an issue at
 [DelaunayTriangulation.jl](https://github.com/JuliaGeometry/DelaunayTriangulation.jl/issues/new)
 """
-struct DelaunayTriangulation{RNG<:AbstractRNG} <: BoundaryTriangulationMethod
+struct DelaunayTriangulation{RNG<:AbstractRNG,ℳ<:Deg,𝒜<:Area} <: BoundaryTriangulationMethod
   rng::RNG
+  minangle::ℳ
+  maxarea::𝒜
 end
 
-DelaunayTriangulation(rng=Random.default_rng()) = DelaunayTriangulation(rng)
+DelaunayTriangulation(rng=Random.default_rng(); minangle=0, maxarea=Inf) =
+  DelaunayTriangulation(rng, asdeg(minangle), asarea(maxarea))
 
-function _discretizewithin𝔼2(ring::Ring, method::DelaunayTriangulation)
-  points = collect(eachvertex(ring))
-  coords = map(p -> ustrip.(to(p)), points)
-  bnodes = [1:nvertices(ring); 1]
+# holes are passed to DelaunayTriangulation.jl as separate curves
+_bridge(poly, ::DelaunayTriangulation) = poly, Tuple{Int,Int}[]
+
+discretizewithin(ring::Ring, method::DelaunayTriangulation) = discretizewithin(Multi([ring]), method)
+
+function discretizewithin(bound::MultiRing, method::DelaunayTriangulation)
+  if ispositive(method.minangle) || isfinite(method.maxarea)
+    assertion(embeddim(bound) == 2 && manifold(bound) <: 𝔼, "minangle and maxarea are only defined for 2D polygons")
+  end
+
+  # rings as vectors of indices, a vertex shared by two rings has one index
+  points = eltype(vertices(bound))[]
+  index = Dict{eltype(points),Int}()
+  rinds = map(parent(bound)) do r
+    map(eachvertex(r)) do p
+      get!(index, p) do
+        push!(points, p)
+        length(points)
+      end
+    end
+  end
+
+  # points in a plane
+  points𝔼2 = if manifold(bound) === 🌐
+    [flat(p |> Proj(LatLon)) for p in points]
+  elseif embeddim(bound) == 3
+    proj2D(points)
+  else
+    points
+  end
+  u = unit(lentype(first(points𝔼2)))
+  coords = map(p -> ustrip.(u, to(p)), points𝔼2)
+
+  # closed curves with the domain on the left
+  rings𝔼2 = [Ring(points𝔼2[inds]) for inds in rinds]
+  curves = map(enumerate(rinds)) do (i, inds)
+    ccw = orientation(rings𝔼2[i]) == CCW
+    (i == 1) == ccw || reverse!(inds)
+    # DelaunayTriangulation.jl fails on a curve that starts on another ring
+    onother(v) = any(j -> j ≠ i && points𝔼2[v] ∈ rings𝔼2[j], eachindex(rings𝔼2))
+    k = something(findfirst(!onother, inds), 1)
+    inds = circshift(inds, 1 - k)
+    [inds; first(inds)]
+  end
+  bnodes = length(curves) == 1 ? only(curves) : [[curve] for curve in curves]
+
+  # constrained Delaunay triangulation, refined with the constraints
+  T = eltype(first(coords))
   triang = triangulate(coords, boundary_nodes=bnodes, rng=method.rng)
-  connec = map(connect, each_solid_triangle(triang))
-  SimpleMesh(points, connec)
+  min_angle = T(ustrip(u"°", method.minangle))
+  max_area = T(ustrip(u^2, method.maxarea))
+  refine!(triang; min_angle, max_area, rng=method.rng)
+
+  # original points are kept as they are, new points are added
+  inds = sort!(collect(each_solid_vertex(triang)))
+  newind = Dict(v => k for (k, v) in enumerate(inds))
+  newpoints = map(inds) do v
+    v ≤ length(points) ? points[v] : withcrs(bound, getxy(get_point(triang, v)) .* u)
+  end
+  connec = map(t -> connect(map(v -> newind[v], t)), each_solid_triangle(triang))
+
+  SimpleMesh(newpoints, connec)
 end
