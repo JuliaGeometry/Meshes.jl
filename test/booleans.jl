@@ -1605,6 +1605,17 @@ end
   @test setdiff(R(p), R(q)) ≈ R(setdiff(p, q))
   @test setdiff(R(q), R(p)) ≈ R(setdiff(q, p))
 
+  # cut that fills the gap between the outer ring and two holes
+  p = Pgon([
+    cart.([(0, 0), (3, 0), (3, 3), (0, 3)]),
+    cart.([(1, 0), (1, 1), (2, 1), (2, 0)]),
+    cart.([(0, 1), (0, 2), (1, 2), (1, 1)])
+  ])
+  q = Pgon(cart.([(0, 0), (1, 0), (1, 1), (0, 1)]))
+  d = setdiff(p, q)
+  @test measure(d) ≈ T(6) * u"m^2"
+  @test cart(0.5, 0.5) ∉ d
+
   # disjoint polygons
   q1 = Quadrangle(cart(0, 0), cart(4, 0), cart(4, 4), cart(0, 4))
   q2 = Quadrangle(cart(10, 10), cart(11, 10), cart(11, 11), cart(10, 11))
@@ -1633,6 +1644,16 @@ end
   @test setdiff(poly, hole) == poly
   @test poly ∪ outer == outer
   @test poly ∩ outer == poly
+
+  # all vertices on the other polygon, but not all edges
+  p = Pgon(cart.([(0, 0), (2, 0), (2, 1), (0, 1)]))
+  q = Pgon(cart.([(1, 0), (2, 0), (2, 1), (1, 1)]))
+  @test p ∩ q == q ∩ p == q
+  @test p ∪ q == q ∪ p == p
+  p = Pgon(cart.([(0, 0), (3, 0), (3, 3), (2, 3), (2, 1), (1, 1), (1, 3), (0, 3)]))
+  q = Pgon(cart.([(1, 2), (2, 2), (2, 3), (1, 3)]))
+  @test setdiff(q, p) == q
+  @test measure(p ∪ q) == measure(q ∪ p) ≈ T(8) * u"m^2"
 
   # CRS propagation
   q1 = Quadrangle(merc(0, 0), merc(4, 0), merc(4, 4), merc(0, 4))

@@ -1,6 +1,6 @@
 name = "Meshes"
 uuid = "eacbb407-ea5a-433e-ab97-5258b1ca43fa"
-version = "0.60.20"
+version = "0.60.24"
 authors = ["Júlio Hoffimann and contributors"]
 
 [deps]
@@ -46,7 +46,7 @@ HAdaptiveIntegration = "1.0"
 IntegrationInterface = "0.1"
 LinearAlgebra = "1.10"
 Makie = "0.24.16"
-NearestNeighbors = "0.4"
+NearestNeighbors = "1.1"
 PrecompileTools = "1.2"
 Random = "1.10"
 Rotations = "1.5.1"

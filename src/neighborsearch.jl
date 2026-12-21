@@ -79,7 +79,7 @@ end
 
 function search(pₒ::Point, method::BoundedNeighborSearchMethod; mask=nothing)
   neighbors = Vector{Int}(undef, maxneighbors(method))
-  nneigh = search!(neighbors, pₒ, method; mask=mask)
+  nneigh = search!(neighbors, pₒ, method; mask)
   view(neighbors, 1:nneigh)
 end
 
@@ -104,11 +104,13 @@ include("neighborsearch/bbox.jl")
 # -----------------
 
 function _searchtree(domain, distance)
-  X = [svec(centroid(domain, i)) for i in 1:nelements(domain)]
+  xs = map(1:nelements(domain)) do i
+    CoordRefSystems.raw(coords(centroid(domain, i)))
+  end
   if distance isa EuclideanDistance
-    KDTree(X, Euclidean())
+    KDTree(xs, Euclidean())
   elseif distance isa MahalanobisDistance
-    BallTree(X, Mahalanobis(distance.matrix))
+    BallTree(xs, Mahalanobis(distance.matrix))
   else
     error("unsupported distance")
   end

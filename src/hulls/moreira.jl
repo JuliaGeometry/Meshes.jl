@@ -60,7 +60,7 @@ function _moreiramarch(p, k)
   m = max(k, 3)
 
   # k-nearest neighbor search
-  searcher = KNearestSearch(p, m)
+  searcher = KNearestSearch(p, m, soft=false)
 
   # find bottom-left point
   i = argmin(p)

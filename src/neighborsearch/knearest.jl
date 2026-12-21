@@ -3,47 +3,72 @@
 # ------------------------------------------------------------------
 
 """
-    KNearestSearch(domain, k; distance=EuclideanDistance())
+    KNearestSearch(domain, k; distance=EuclideanDistance(), soft=true)
 
-A method for searching `k` nearest neighbors in `domain`
-according to `distance`.
+A method for searching `k` nearest neighbors in `domain` according to `distance`.
+
+If `soft` is `true`, the search will consider the first `k` nearest neighbors
+that satisfy the mask, otherwise only the true `k` nearest neighbors will be
+filtered by the mask.
 """
 struct KNearestSearch{C<:CRS,T} <: BoundedNeighborSearchMethod
   tree::T
+  soft::Bool
   k::Int
 end
 
-function KNearestSearch(domain::D, k::Int; distance=EuclideanDistance()) where {D<:Domain}
+function KNearestSearch(domain::D, k::Int; distance=EuclideanDistance(), soft=true) where {D<:Domain}
   C = crs(domain)
   t = _searchtree(domain, distance)
-  KNearestSearch{C,typeof(t)}(t, k)
+  KNearestSearch{C,typeof(t)}(t, soft, k)
 end
 
-KNearestSearch(geoms, k; distance=EuclideanDistance()) = KNearestSearch(GeometrySet(geoms), k; distance)
+KNearestSearch(geoms, k; distance=EuclideanDistance(), soft=true) =
+  KNearestSearch(GeometrySet(geoms), k; distance, soft)
 
 maxneighbors(method::KNearestSearch) = method.k
 
 function searchdists!(neighbors, distances, pₒ::Point, method::KNearestSearch{C}; mask=nothing) where {C<:CRS}
-  tree = method.tree
+  t = method.tree
   k = method.k
+
+  # mask indices if necessary
+  t′ = method.soft && !isnothing(mask) ? FilteredTree(i -> mask[i], t) : t
+
+  # adjust CRS of query point
+  x = CoordRefSystems.raw(convert(C, coords(pₒ)))
 
   # retrieve unit of length for distances
   u = unit(lentype(C))
 
-  # adjust CRS of query point
-  x = svec(convert(C, coords(pₒ)))
+  inds, dists = knn(t′, x, k)
 
-  inds, dists = knn(tree, x, k, true)
+  if method.soft
+    _softknn!(neighbors, distances, inds, dists, u)
+  else
+    _hardknn!(neighbors, distances, inds, dists, u, mask)
+  end
+end
 
+function _softknn!(neighbors, distances, inds, dists, u)
+  nneigh = length(inds)
+  @inbounds for i in eachindex(inds, dists)
+    neighbors[i] = inds[i]
+    distances[i] = dists[i] * u
+  end
+  nneigh
+end
+
+function _hardknn!(neighbors, distances, inds, dists, u, mask)
   if isnothing(mask)
-    nneigh = k
-    @inbounds for i in 1:k
+    nneigh = length(inds)
+    @inbounds for i in eachindex(inds, dists)
       neighbors[i] = inds[i]
       distances[i] = dists[i] * u
     end
   else
     nneigh = 0
-    @inbounds for i in 1:k
+    @inbounds for i in eachindex(inds, dists)
       if mask[inds[i]]
         nneigh += 1
         neighbors[nneigh] = inds[i]
@@ -51,6 +76,5 @@ function searchdists!(neighbors, distances, pₒ::Point, method::KNearestSearch{
       end
     end
   end
-
   nneigh
 end

@@ -3,7 +3,7 @@
 # ------------------------------------------------------------------
 
 """
-    Dilate(δ=0)
+    Dilate(δ=1m)
 
 Morphological dilation with radius `δ`.
 """
@@ -37,17 +37,17 @@ end
 
 function apply(transform::Dilate, chain::Chain{𝔼{2}})
   δ = transform.δ
-  balls = mapreduce(∪, vertices(chain)) do p
+  balls = map(vertices(chain)) do p
     Ball(p, δ) |> aspoly
   end
-  quads = mapreduce(∪, segments(chain)) do s
+  quads = map(segments(chain)) do s
     a, b = extrema(s)
     v⃗ = b - a
     n⃗ = Vec(-v⃗[2], v⃗[1])
     δ⃗ = (δ / norm(n⃗)) * n⃗
     Quadrangle(a - δ⃗, b - δ⃗, b + δ⃗, a + δ⃗)
   end
-  balls ∪ quads, nothing
+  Multi(balls) ∪ Multi(quads), nothing
 end
 
 function apply(transform::Dilate, poly::Polygon)

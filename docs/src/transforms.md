@@ -296,6 +296,25 @@ viz(fig[1,2], drope)
 fig
 ```
 
+## Erode
+
+```@docs
+Erode
+```
+
+```@example transforms
+# square with a square hole
+poly = Pgon([(0, 0), (10, 0), (10, 10), (0, 10)], [(4, 4), (4, 6), (6, 6), (6, 4)])
+
+# erosion with radius 1.0
+epoly = poly |> Erode(1.0)
+
+fig = Mke.Figure(size = (800, 400))
+viz(fig[1,1], poly)
+viz(fig[1,2], epoly)
+fig
+```
+
 ## Smoothing
 
 ```@docs

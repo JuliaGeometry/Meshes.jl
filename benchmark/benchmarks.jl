@@ -6,25 +6,29 @@ using LinearAlgebra
 # auxiliary variables
 point = Point(0, 0)
 points = rand(Point, 100)
-sphere = Sphere((0, 0), 1)
-seg1 = Segment((1, 2, 3), (4, 6, 5))
-seg2 = Segment((7, 1, 5), (2, 3, 8))
-ring1 = Ring([sphere(t) for t in range(0.1, 1.0, length=5)])
-ring2 = Ring([sphere(t) for t in range(0.1, 1.0, length=1500)])
-poly1 = Pgon([sphere(t) for t in 0.1:0.1:1.0])
-poly2 = Pgon([sphere(t) + Vec(1, 0) for t in 0.1:0.1:1.0])
-poly3 = Pgon((3.5, 0.25), (4.5, 0.25), (4.5, 1.25), (3.5, 1.25))
-multi1 = Multi([Pgon((3i, 0), (3i+1, 0), (3i+1, 1), (3i, 1)) for i in 1:32])
-multi2 = Multi([Pgon((3i + 0.5, 0.25), (3i + 1.5, 0.25), (3i+1.5, 1.25), (3i + 0.5, 1.25)) for i in 1:32])
-grid = CartesianGrid(100, 100)
-mesh = discretize(Sphere((0, 0, 0), 1))
 ray = Ray((-1, -1, -1), (0, 0, 1))
-tri = Triangle((0, 0, 0), (1, 0, 0), (0, 1, 0))
-tet = Tetrahedron((0, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, 1))
 box1 = Box((0.0, 0.0), (1.0, 1.0))
 box2 = Box((0.5, 0.5), (1.5, 1.5))
 box3 = Box((2.0, 2.0), (3.0, 3.0))
-poly = Pgon((0, 0), (1, 0), (1, 1), (0.5, 2), (0, 1))
+sphere = Sphere((0, 0), 1)
+seg1 = Segment((1, 2, 3), (4, 6, 5))
+seg2 = Segment((7, 1, 5), (2, 3, 8))
+rope1 = Rope([(i, i % 2) for i in 0:50])
+ring1 = Ring([sphere(t) for t in range(0.1, 1.0, length=5)])
+ring2 = Ring([sphere(t) for t in range(0.1, 1.0, length=1500)])
+tri = Triangle((0, 0, 0), (1, 0, 0), (0, 1, 0))
+tet = Tetrahedron((0, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, 1))
+poly1 = Pgon([sphere(t) for t in 0.1:0.1:1.0])
+poly2 = Pgon([sphere(t) + Vec(1, 0) for t in 0.1:0.1:1.0])
+poly3 = Pgon((3.5, 0.25), (4.5, 0.25), (4.5, 1.25), (3.5, 1.25))
+poly4 = Pgon([(0, 0), (10, 0), (10, 10), (0, 10)], [(4, 4), (4, 6), (6, 6), (6, 4)])
+poly5 = Pgon((0, 0), (1, 0), (1, 1), (0.5, 2), (0, 1))
+multi1 = Multi([Pgon((3i, 0), (3i+1, 0), (3i+1, 1), (3i, 1)) for i in 1:32])
+multi2 = Multi([Pgon((3i + 0.5, 0.25), (3i + 1.5, 0.25), (3i+1.5, 1.25), (3i + 0.5, 1.25)) for i in 1:32])
+grid = CartesianGrid(100, 100)
+mesh1 = discretize(Sphere((0, 0, 0), 1))
+mesh2 = refine(discretize(poly4), MaxLengthRefinement(0.3))
+mesh3 = discretize(poly4)
 search1 = KNearestSearch(grid, 20)
 search2 = BallSearch(grid, MetricBall(30))
 search3 = KBallSearch(grid, 20, MetricBall(30))
@@ -47,7 +51,15 @@ SUITE["clipping"]["GreinerHormann"] = @benchmarkable clip($poly1, $poly2, Greine
 
 SUITE["discretization"] = BenchmarkGroup()
 
-SUITE["discretization"]["simplexify"] = @benchmarkable simplexify($mesh)
+SUITE["discretization"]["simplexify"] = @benchmarkable simplexify($mesh1)
+
+# -----------
+# REFINEMENT
+# -----------
+
+SUITE["refinement"] = BenchmarkGroup()
+
+SUITE["refinement"]["maxlength"] = @benchmarkable refine($mesh3, MaxLengthRefinement(0.3))
 
 # ---------
 # TOPOLOGY
@@ -55,7 +67,15 @@ SUITE["discretization"]["simplexify"] = @benchmarkable simplexify($mesh)
 
 SUITE["topology"] = BenchmarkGroup()
 
-SUITE["topology"]["half-edge"] = @benchmarkable convert(HalfEdgeTopology, topology($mesh))
+SUITE["topology"]["half-edge"] = @benchmarkable convert(HalfEdgeTopology, topology($mesh1))
+
+# -------------
+# PARTITIONING
+# -------------
+
+SUITE["partitioning"] = BenchmarkGroup()
+
+SUITE["partitioning"]["components"] = @benchmarkable partition($mesh2, ComponentsPartition())
 
 # ----------------
 # NEIGHBOR SEARCH
@@ -73,7 +93,7 @@ SUITE["neighborsearch"]["knnball"] = @benchmarkable search($point, $search3)
 
 SUITE["winding"] = BenchmarkGroup()
 
-SUITE["winding"]["mesh"] = @benchmarkable winding($points, $mesh)
+SUITE["winding"]["mesh"] = @benchmarkable winding($points, $mesh1)
 
 # -------
 # SIDEOF
@@ -143,4 +163,13 @@ SUITE["integration"]["tetrahedron"] = @benchmarkable integral(p -> 1, $tet)
 
 SUITE["centroid"] = BenchmarkGroup()
 
-SUITE["centroid"]["pgon"] = @benchmarkable centroid($poly)
+SUITE["centroid"]["pgon"] = @benchmarkable centroid($poly5)
+
+# -----------
+# TRANSFORMS
+# -----------
+
+SUITE["transforms"] = BenchmarkGroup()
+
+SUITE["transforms"]["Dilate"] = @benchmarkable Dilate(0.2)($rope1)
+SUITE["transforms"]["Erode"] = @benchmarkable Erode(0.1)($poly1)
