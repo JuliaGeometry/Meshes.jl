@@ -33,10 +33,23 @@ function clip(subject, other, method::GreinerHormannClipping)
   # determine the type of clipping operation to perform
   op = method.operation
 
-  op == :∩ && !intersects(boundingbox(subject), boundingbox(other)) && return nothing
+  if op ==:∩
+    sbox = boundingbox(subject)
+    obox = boundingbox(other)
+    intersects(sbox, obox) || return nothing
 
-  srings = _ghunionrings(subject)
-  orings = _ghunionrings(other)
+    flags, s = _ghprune(subject, obox)
+    flags || return nothing
+
+    flago, o = _ghprune(other, sbox)
+    flago || return nothing
+
+    srings = _ghunionrings(s)
+    orings = _ghunionrings(o)
+  else
+    srings = _ghunionrings(subject)
+    orings = _ghunionrings(other)
+  end
 
   # the difference is the intersection with the complement of the other polygon
   _ghclip(srings, op == :- ? reverse.(orings) : orings, op)
@@ -80,7 +93,7 @@ function _ghunionrings(m::Multi)
   polys = parent(m)
   length(polys) ≤ 1 && return _ghrings(m)
 
-  boxes = boundingbox.(polys)
+  boxes = map(boundingbox, polys)
   tree = BVHTree(boxes)
   seen = falses(length(polys))
   groups = Vector{Int}[]
@@ -248,16 +261,6 @@ end
 
 # return the ring box and whether it can be used for pruning
 function _ghpaddedbox(vs::CircularVector)
-  box = boundingbox(vs)
-  padding = _ghpadding(vs)
-  isnothing(padding) && return box, false
-
-  lo, hi = extrema(box)
-  offset = Vec(padding, padding)
-  Box(lo - offset, hi + offset), true
-end
-
-function _ghpadding(vs::CircularVector)
   shortest, longest = extrema(norm(vs[i + 1] - vs[i]) for i in eachindex(vs))
   iszero(shortest) && return nothing
 
@@ -265,7 +268,30 @@ function _ghpadding(vs::CircularVector)
   τλ = atol(numtype(ℒ))
   τarea = atol(typeof(oneunit(ℒ)^2))
 
-  τλ * longest + 2 * τarea / shortest + atol(ℒ)
+  padding = τλ * longest + 2 * τarea / shortest + atol(ℒ)
+  box = boundingbox(vs)
+
+  if isnothing(padding) 
+    box, false
+  else
+    lo, hi = extrema(box)
+    offset = Vec(padding, padding)
+    Box(lo - offset, hi + offset), true
+  end
+end
+
+# prune polygons in a Multi that do not intersect the given box
+_ghprune(geom, box) = geom
+
+function _ghprune(multi::Multi, box)
+  polys = filter(parent(multi)) do poly
+    intersects(boundingbox(poly), box)
+  end
+  if isempty(polys)
+    true, multi
+  else
+    false, maybemulti(polys)
+  end
 end
 
 # vertices of the ring in the point type `P`
