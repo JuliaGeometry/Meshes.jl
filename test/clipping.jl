@@ -161,5 +161,5 @@ end
   other = Pgon([cart(x, 0), cart(0.6, 0), cart(0.6, 1), cart(x, 1)])
   clipped = clip(poly, other, GreinerHormannClipping(:∪))
   @test !(clipped isa Multi)
-  @test area(clipped) ≈ T(0.6) * u"m^2
+  @test area(clipped) ≈ T(0.6) * u"m^2"
 end
