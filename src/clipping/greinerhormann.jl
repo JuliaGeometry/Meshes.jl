@@ -33,7 +33,7 @@ function clip(subject, other, method::GreinerHormannClipping)
   # determine the type of clipping operation to perform
   op = method.operation
 
-  if op ==:∩
+  if op == :∩
     sbox = boundingbox(subject)
     obox = boundingbox(other)
     intersects(sbox, obox) || return nothing
@@ -262,18 +262,17 @@ end
 # return the ring box and whether it can be used for pruning
 function _ghpaddedbox(vs::CircularVector)
   shortest, longest = extrema(norm(vs[i + 1] - vs[i]) for i in eachindex(vs))
-  iszero(shortest) && return nothing
-
-  ℒ = lentype(first(vs))
-  τλ = atol(numtype(ℒ))
-  τarea = atol(typeof(oneunit(ℒ)^2))
-
-  padding = τλ * longest + 2 * τarea / shortest + atol(ℒ)
   box = boundingbox(vs)
 
-  if isnothing(padding) 
+  if iszero(shortest)
     box, false
   else
+    ℒ = lentype(first(vs))
+    τλ = atol(numtype(ℒ))
+    τarea = atol(typeof(oneunit(ℒ)^2))
+
+    padding = τλ * longest + 2 * τarea / shortest + atol(ℒ)
+
     lo, hi = extrema(box)
     offset = Vec(padding, padding)
     Box(lo - offset, hi + offset), true
@@ -281,16 +280,16 @@ function _ghpaddedbox(vs::CircularVector)
 end
 
 # prune polygons in a Multi that do not intersect the given box
-_ghprune(geom, box) = geom
+_ghprune(geom, box) = true, geom
 
 function _ghprune(multi::Multi, box)
   polys = filter(parent(multi)) do poly
     intersects(boundingbox(poly), box)
   end
   if isempty(polys)
-    true, multi
+    false, multi
   else
-    false, maybemulti(polys)
+    true, maybemulti(polys)
   end
 end
 

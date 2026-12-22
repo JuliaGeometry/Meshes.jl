@@ -154,7 +154,7 @@ end
   quad = Quadrangle(Point(1.0f0, 1.0f0), Point(3.0f0, 1.0f0), Point(3.0f0, 3.0f0), Point(1.0f0, 3.0f0))
   clipped = clip(tri, quad, GreinerHormannClipping())
   @test Unitful.numtype(Meshes.lentype(clipped)) == Float64
-  
+
   # boundingbox prefilter tolerance band; see PR #1508
   x = T(0.1) + T(0.2)
   poly = Pgon([cart(0, 0), cart(0.3, 0), cart(0.3, 1), cart(0, 1)])
