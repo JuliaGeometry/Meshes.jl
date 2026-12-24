@@ -142,6 +142,18 @@ viz(fig[1,2], mesh, showsegments = true)
 fig
 ```
 
+The `minangle` and `maxarea` options of [`DelaunayTriangulation`](@ref)
+add points to improve the triangles:
+
+```@example discretization
+mesh = discretize(poly, DelaunayTriangulation(minangle = 30, maxarea = 0.001))
+
+fig = Mke.Figure(size = (800, 400))
+viz(fig[1,1], poly)
+viz(fig[1,2], mesh, showsegments = true)
+fig
+```
+
 ## RegularDiscretization
 
 ```@docs

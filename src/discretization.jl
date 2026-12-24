@@ -117,7 +117,7 @@ function discretize(poly::Polygon, method::BoundaryTriangulationMethod)
 
   # build bridges in case the polygon has holes,
   # i.e. reduce to a single outer boundary
-  bpoly, dups = apply(Bridge(2atol(lentype(poly))), cpoly)
+  bpoly, dups = _bridge(cpoly, method)
 
   # discretize using outer boundary
   mesh = discretizewithin(boundary(bpoly), method)
@@ -155,6 +155,8 @@ function discretize(poly::Polygon, method::BoundaryTriangulationMethod)
     SimpleMesh(points, connec)
   end
 end
+
+_bridge(poly, method) = apply(Bridge(2atol(lentype(poly))), poly)
 
 function discretizewithin(ring::Ring, method::BoundaryTriangulationMethod)
   if manifold(ring) === 🌐
