@@ -512,6 +512,89 @@ end
   @inferred someornone(s₃, p)
   @inferred someornone(s₄, p)
 
+  # geodesic segments on the ellipsoid, with crossing
+  # points from IntersectTool of GeographicLib 2.8
+  τ = T === Float64 ? 1e-3u"m" : 10u"m"
+  near(p, q) = GeodesicDistance()(p, q) < τ
+
+  s1 = Segment(latlon(0, 0), latlon(10, 10))
+  s2 = Segment(latlon(0, 10), latlon(10, 0))
+  @test intersection(s1, s2) |> type == Crossing
+  @test near(s1 ∩ s2, latlon(5.05777094239977, 5))
+  @test near(s2 ∩ s1, latlon(5.05777094239977, 5))
+
+  sph(lat, lon) = Point(LatLon{GRS80S}(T(lat), T(lon)))
+  s1 = Segment(sph(0, 0), sph(10, 10))
+  s2 = Segment(sph(0, 10), sph(10, 0))
+  @test intersection(s1, s2) |> type == Crossing
+  @test near(s1 ∩ s2, sph(5.05751489682821, 5))
+
+  s1 = Segment(latlon(-33.8688, 151.2093), latlon(51.5074, -0.1278))
+  s2 = Segment(latlon(35.6762, 139.6503), latlon(-26.2041, 28.0473))
+  @test intersection(s1, s2) |> type == Crossing
+  @test near(s1 ∩ s2, latlon(25.69486426358655, 107.75578265545144))
+
+  s1 = Segment(latlon(10, 179), latlon(-10, -179))
+  s2 = Segment(latlon(-10, 179), latlon(10, -179))
+  @test intersection(s1, s2) |> type == Crossing
+  @test near(s1 ∩ s2, latlon(0, 180))
+
+  s1 = Segment(latlon(89, 0), latlon(89, 180))
+  s2 = Segment(latlon(89, 90), latlon(89, -90))
+  @test intersection(s1, s2) |> type == Crossing
+  @test near(s1 ∩ s2, latlon(90, 0))
+
+  # the geodesic between two points on a parallel bulges towards the pole
+  s1 = Segment(latlon(45, 0), latlon(45, 10))
+  s2 = Segment(latlon(45.05, 5), latlon(46, 5))
+  @test intersection(s1, s2) |> type == Crossing
+  @test near(s1 ∩ s2, latlon(45.10958912530636, 5))
+  s2 = Segment(latlon(44, 5), latlon(45.05, 5))
+  @test intersection(s1, s2) |> type == NotIntersecting
+  @test s1 ∩ s2 === s2 ∩ s1 === nothing
+
+  # geodesics that meet beyond the segments
+  s1 = Segment(latlon(0, 0), latlon(1, 1))
+  s2 = Segment(latlon(0, 10), latlon(1, 9))
+  @test intersection(s1, s2) |> type == NotIntersecting
+
+  s1 = Segment(latlon(0, 0), latlon(10, 10))
+  s2 = Segment(latlon(0, 0), latlon(10, -5))
+  @test intersection(s1, s2) |> type == CornerTouching
+  @test s1 ∩ s2 == latlon(0, 0)
+
+  s1 = Segment(latlon(0, 0), latlon(0, 10))
+  s2 = Segment(latlon(0, 5), latlon(10, 5))
+  @test intersection(s1, s2) |> type == EdgeTouching
+  @test s1 ∩ s2 == s2 ∩ s1 == latlon(0, 5)
+
+  s1 = Segment(latlon(-33.8688, 151.2093), latlon(51.5074, -0.1278))
+  p = s1(T(0.4))
+  s2 = Segment(p, latlon(30, 60))
+  @test intersection(s1, s2) |> type == EdgeTouching
+  @test s1 ∩ s2 == s2 ∩ s1 == p
+
+  s1 = Segment(latlon(0, 0), latlon(0, 10))
+  s2 = Segment(latlon(0, 5), latlon(0, 15))
+  @test intersection(s1, s2) |> type == Overlapping
+  @test all(near.(vertices(s1 ∩ s2), (latlon(0, 5), latlon(0, 10))))
+
+  s1 = Segment(latlon(0, 0), latlon(0, 10))
+  s2 = Segment(latlon(0, 15), latlon(0, 10))
+  @test intersection(s1, s2) |> type == CornerTouching
+  @test s1 ∩ s2 == latlon(0, 10)
+
+  s1 = Segment(latlon(-33.8688, 151.2093), latlon(51.5074, -0.1278))
+  s2 = Segment(s1(T(0.75)), s1(T(0.25)))
+  @test intersection(s1, s2) |> type == Overlapping
+  @test all(near.(vertices(s1 ∩ s2), (s1(T(0.25)), s1(T(0.75)))))
+  @test all(near.(vertices(s2 ∩ s1), (s1(T(0.75)), s1(T(0.25)))))
+
+  s1 = Segment(latlon(-33.8688, 151.2093), latlon(51.5074, -0.1278))
+  s2 = Segment(s1(T(0.5)), s1(T(0.75)))
+  s3 = Segment(s1(T(0.8)), s1(T(0.9)))
+  @test intersection(s2, s3) |> type == NotIntersecting
+
   # utils
   @test Meshes._sort4vals(2.5, 1.4, 1.1, 2.0) == (1.4, 2.0)
   @test Meshes._sort4vals(2.0, 1.1, 1.4, 2.5) == (1.4, 2.0)

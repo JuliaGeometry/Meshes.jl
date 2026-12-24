@@ -37,6 +37,13 @@ function intersection(f, seg₁::Segment, seg₂::Segment)
     end
   end
 
+  _segintersection(f, seg₁, seg₂)
+end
+
+function _segintersection(f, seg₁::Segment, seg₂::Segment)
+  a, b = vertices(seg₁)
+  c, d = vertices(seg₂)
+
   l₁ = ustrip(length(seg₁))
   l₂ = ustrip(length(seg₂))
   b₀ = a + 1 / l₁ * (b - a)
@@ -92,6 +99,63 @@ function intersection(f, seg₁::Segment, seg₂::Segment)
       return @IT EdgeTouching (λ₂ == 0 ? c : d) f # CASE 2
     else
       return @IT Crossing seg₁(λ₁ / l₁) f # CASE 1: equal to seg₂(λ₂/l₂)
+    end
+  end
+end
+
+function _segintersection(f, seg₁::Segment{🌐}, seg₂::Segment{🌐})
+  a, b = vertices(seg₁)
+  c, d = vertices(seg₂)
+
+  l₁ = ustrip(length(seg₁))
+  l₂ = ustrip(length(seg₂))
+  τ = geoatol(seg₁)
+
+  # positions of c and d along the geodesic of seg₁
+  λc, hc = alongacross(a, b, c)
+  λd, hd = alongacross(a, b, d)
+
+  # distances from the geodesic of the longer segment,
+  # whose azimuth is more accurate
+  h₁, h₂ = l₁ ≥ l₂ ? (hc, hd) : (last(alongacross(c, d, a)), last(alongacross(c, d, b)))
+
+  if abs(h₁) ≤ τ && abs(h₂) ≤ τ # same geodesic
+    λc = mayberound(mayberound(λc, zero(λc), τ), l₁, τ)
+    λd = mayberound(mayberound(λd, zero(λd), τ), l₁, τ)
+    if (λc > l₁ && λd > l₁) || (λc < 0 && λd < 0)
+      return @IT NotIntersecting nothing f # CASE 5
+    elseif (λc == 0 && λd < 0) || (λd == 0 && λc < 0)
+      return @IT CornerTouching a f # CASE 3
+    elseif (λc == l₁ && λd > l₁) || (λd == l₁ && λc > l₁)
+      return @IT CornerTouching b f # CASE 3
+    else
+      t₁, t₂ = _sort4vals(zero(λc), one(λc), λc / l₁, λd / l₁)
+      p₁ = seg₁(t₁)
+      p₂ = seg₁(t₂)
+      return @IT Overlapping Segment(p₁, p₂) f # CASE 4
+    end
+  else
+    λ₁, λ₂ = geodesicparameters(a, b, c, d)
+    λ₁ = mayberound(mayberound(λ₁, zero(λ₁), τ), l₁, τ)
+    λ₂ = mayberound(mayberound(λ₂, zero(λ₂), τ), l₂, τ)
+    if λ₁ < 0 || λ₂ < 0 || λ₁ > l₁ || λ₂ > l₂
+      return @IT NotIntersecting nothing f # CASE 5
+    elseif λ₁ == 0
+      if λ₂ == 0 || λ₂ == l₂
+        return @IT CornerTouching a f # CASE 3
+      else
+        return @IT EdgeTouching a f # CASE 2
+      end
+    elseif λ₁ == l₁
+      if λ₂ == 0 || λ₂ == l₂
+        return @IT CornerTouching b f # CASE 3
+      else
+        return @IT EdgeTouching b f # CASE 2
+      end
+    elseif λ₂ == 0 || λ₂ == l₂
+      return @IT EdgeTouching (λ₂ == 0 ? c : d) f # CASE 2
+    else
+      return @IT Crossing seg₁(λ₁ / l₁) f # CASE 1
     end
   end
 end

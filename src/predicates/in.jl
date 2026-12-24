@@ -19,6 +19,14 @@ function Base.in(p::Point, s::Segment)
   iscollinear(a, b, p) && (abap=ab ⋅ ap; isnonnegative(abap) && abap ≤ ab ⋅ ab)
 end
 
+function Base.in(p::Point{🌐}, s::Segment{🌐})
+  # the point is on the geodesic and between the endpoints
+  a, b = vertices(s)
+  λ, h = alongacross(a, b, p)
+  τ = geoatol(s)
+  abs(h) ≤ τ && -τ ≤ λ ≤ ustrip(length(s)) + τ
+end
+
 Base.in(p::Point, r::Ray) = p ∈ Line(r(0), r(1)) && isnonnegative((p - r(0)) ⋅ (r(1) - r(0)))
 
 function Base.in(p::Point, l::Line)

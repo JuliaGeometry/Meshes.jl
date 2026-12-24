@@ -121,6 +121,15 @@ end
   @test cart(1, 1, 1) ∉ t
 
   # tests for LatLon
+  s = Segment(latlon(45, 0), latlon(45, 10))
+  @test latlon(45, 0) ∈ s
+  @test latlon(45, 10) ∈ s
+  @test s(T(0.3)) ∈ s
+  @test latlon(45.10958912530636, 5) ∈ s
+  @test latlon(45, 5) ∉ s
+  @test latlon(45, 11) ∉ s
+  @test latlon(45, -1) ∉ s
+
   box = Box(latlon(48.0110, 11.2930), latlon(48.2511, 11.8650))
   @test latlon(48.1, 11.5) ∈ box
   @test latlon(48.034642451455, 10.94121275924084) ∉ box
