@@ -78,24 +78,7 @@ function _ghunionrings(m::Multi)
   polys = parent(m)
   length(polys) ≤ 1 && return _ghrings(m)
 
-  boxes = boundingbox.(polys)
-  tree = BVHTree(boxes)
-  seen = falses(length(polys))
-  groups = Vector{Int}[]
-  for i in eachindex(polys)
-    seen[i] && continue
-    group = [i]
-    seen[i] = true
-    for j in group
-      foreachcandidate(boxes[j], tree) do k
-        if !seen[k]
-          push!(group, k)
-          seen[k] = true
-        end
-      end
-    end
-    push!(groups, group)
-  end
+  groups = _boxgroups(boundingbox.(polys))
 
   mapreduce(vcat, groups) do group
     reduce((r₁, r₂) -> rings(_ghclip(r₁, r₂, :∪)), (_ghrings(polys[i]) for i in group))
