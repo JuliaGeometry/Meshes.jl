@@ -33,8 +33,23 @@ function clip(subject, other, method::GreinerHormannClipping)
   # determine the type of clipping operation to perform
   op = method.operation
 
-  srings = _ghunionrings(subject)
-  orings = _ghunionrings(other)
+  if op == :∩
+    sbox = boundingbox(subject)
+    obox = boundingbox(other)
+    intersects(sbox, obox) || return nothing
+
+    flags, s = _ghprune(subject, obox)
+    flags || return nothing
+
+    flago, o = _ghprune(other, sbox)
+    flago || return nothing
+
+    srings = _ghunionrings(s)
+    orings = _ghunionrings(o)
+  else
+    srings = _ghunionrings(subject)
+    orings = _ghunionrings(other)
+  end
 
   # the difference is the intersection with the complement of the other polygon
   _ghclip(srings, op == :- ? reverse.(orings) : orings, op)
@@ -78,7 +93,7 @@ function _ghunionrings(m::Multi)
   polys = parent(m)
   length(polys) ≤ 1 && return _ghrings(m)
 
-  boxes = boundingbox.(polys)
+  boxes = map(boundingbox, polys)
   tree = BVHTree(boxes)
   seen = falses(length(polys))
   groups = Vector{Int}[]
@@ -134,6 +149,14 @@ function _ghintersect(rings₁, rings₂)
   vs₁ = [_ghvertices(P, r) for r in rings₁]
   vs₂ = [_ghvertices(P, r) for r in rings₂]
 
+  boxes₁ = map(_ghpaddedbox, vs₁)
+  boxes₂ = map(_ghpaddedbox, vs₂)
+  candidates = map(boxes₁) do (box₁, prune₁)
+    findall(boxes₂) do (box₂, prune₂)
+      !prune₁ || !prune₂ || intersects(box₁, box₂)
+    end
+  end
+
   # events attached to original vertices, and inserted along edges
   tag₁ = [Vector{Vector{Int}}(undef, length(v)) for v in vs₁]
   tag₂ = [Vector{Vector{Int}}(undef, length(v)) for v in vs₂]
@@ -144,7 +167,7 @@ function _ghintersect(rings₁, rings₂)
   for r₁ in eachindex(vs₁), i in eachindex(vs₁[r₁])
     a₁ = vs₁[r₁][i]
     b₁ = vs₁[r₁][i + 1]
-    for r₂ in eachindex(vs₂), j in eachindex(vs₂[r₂])
+    for r₂ in candidates[r₁], j in eachindex(vs₂[r₂])
       a₂ = vs₂[r₂][j]
       b₂ = vs₂[r₂][j + 1]
 
@@ -234,6 +257,40 @@ function _ghintersect(rings₁, rings₂)
   end
 
   list₁, list₂
+end
+
+# return the ring box and whether it can be used for pruning
+function _ghpaddedbox(vs::CircularVector)
+  shortest, longest = extrema(norm(vs[i + 1] - vs[i]) for i in eachindex(vs))
+  box = boundingbox(vs)
+
+  if iszero(shortest)
+    box, false
+  else
+    ℒ = lentype(first(vs))
+    τλ = atol(numtype(ℒ))
+    τarea = atol(typeof(oneunit(ℒ)^2))
+
+    padding = τλ * longest + 2 * τarea / shortest + atol(ℒ)
+
+    lo, hi = extrema(box)
+    offset = Vec(padding, padding)
+    Box(lo - offset, hi + offset), true
+  end
+end
+
+# prune polygons in a Multi that do not intersect the given box
+_ghprune(geom, box) = true, geom
+
+function _ghprune(multi::Multi, box)
+  polys = filter(parent(multi)) do poly
+    intersects(boundingbox(poly), box)
+  end
+  if isempty(polys)
+    false, multi
+  else
+    true, maybemulti(polys)
+  end
 end
 
 # vertices of the ring in the point type `P`
