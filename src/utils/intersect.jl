@@ -142,25 +142,27 @@ function _geoparams(🌎, ::Type{T}) where {T}
   (; R, ε, tol=d * ε^(3 // 4), δ=d * ε^(1 // 5), t₁=T(π) * b, d₁=d / 2, ℓ=R / 4)
 end
 
-# position along the geodesic X after walking the length s, and the
-# azimuth of the geodesic there, from a point further along the way
+# position along the geodesic X after walking the length s, the
+# azimuth of the geodesic there, and a point further along the way
 function _geoposition(𝐩, (c, ϕ), s)
   p = geodesicfwd(c, ϕ, s)
   q = geodesicfwd(c, ϕ, s + 𝐩.ℓ)
-  p, ustrip(geodesicbwd(p, q))
+  p, ustrip(geodesicbwd(p, q)), q
 end
 
 # step to the intersection from the points at lengths x and y along the
 # geodesics X and Y, solving the triangle that these points and the
 # intersection form on the sphere of radius R
 function _geostep(𝐩, X, Y, (x, y, _))
-  pₓ, ϕₓ = _geoposition(𝐩, X, x)
-  pᵧ, ϕᵧ = _geoposition(𝐩, Y, y)
+  pₓ, ϕₓ, _ = _geoposition(𝐩, X, x)
+  pᵧ, ϕᵧ, qᵧ = _geoposition(𝐩, Y, y)
   z = oftype(x, ustrip(geodesicdistance(pₓ, pᵧ)))
 
-  # the points are already at the intersection
+  # the points are already at the intersection, where both azimuths
+  # are taken at pₓ, because near a pole the azimuths at pₓ and pᵧ
+  # are measured from meridians that can be far apart
   if z ≤ 𝐩.ε * 𝐩.R
-    ω = _angdiff(ϕᵧ, ϕₓ)
+    ω = _angdiff(oftype(ϕₓ, ustrip(geodesicbwd(pₓ, qᵧ))), ϕₓ)
     s, c = sincosd(ω)
     k = abs(s) ≤ 𝐩.ε ? (c > 0 ? 1 : -1) : 0
     return (zero(z), zero(z), k)

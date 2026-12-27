@@ -595,6 +595,14 @@ end
   s3 = Segment(s1(T(0.8)), s1(T(0.9)))
   @test intersection(s2, s3) |> type == NotIntersecting
 
+  # meridians, whose geodesics meet at the poles
+  s1 = Segment(latlon(-1.2, 0), latlon(1, 0))
+  s2 = Segment(latlon(-1.2, 1), latlon(1, 1))
+  @test intersection(s1, s2) |> type == NotIntersecting
+  s1 = Segment(latlon(68, -33), latlon(87, -33))
+  s2 = Segment(latlon(68, -73), latlon(87, -73))
+  @test intersection(s1, s2) |> type == NotIntersecting
+
   # utils
   @test Meshes._sort4vals(2.5, 1.4, 1.1, 2.0) == (1.4, 2.0)
   @test Meshes._sort4vals(2.0, 1.1, 1.4, 2.5) == (1.4, 2.0)
