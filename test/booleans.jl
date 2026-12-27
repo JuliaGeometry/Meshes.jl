@@ -653,6 +653,12 @@ end
     @test all(isapprox.(Meshes.geodesicparameters(c, d, a, b), (y * m, x * m), atol=ustrip(τ)))
   end
 
+  # points in another datum are converted to the datum of the geodesic
+  a, b = Point(LatLon{NAD27}(T(0), T(0))), Point(LatLon{NAD27}(T(10), T(10)))
+  p = latlon(5, 5)
+  q = Point(convert(LatLon{NAD27}, coords(p)))
+  @test Meshes.alongacross(a, b, p) == Meshes.alongacross(a, b, q)
+
   # utils
   @test Meshes._sort4vals(2.5, 1.4, 1.1, 2.0) == (1.4, 2.0)
   @test Meshes._sort4vals(2.0, 1.1, 1.4, 2.5) == (1.4, 2.0)

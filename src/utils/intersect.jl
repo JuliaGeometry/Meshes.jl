@@ -77,8 +77,10 @@ which is enough to tell if `p` is on the geodesic.
 """
 function alongacross(a::Point{🌐}, b::Point{🌐}, p::Point{🌐})
   T = numtype(lentype(a))
-  θ = geodesicbwd(coords(a), coords(p)) - geodesicbwd(coords(a), coords(b))
-  s = T(ustrip(geodesicdistance(coords(a), coords(p))))
+  crs = manifoldcrs(a)
+  a′, b′, p′ = map(q -> convert(crs, coords(q)), (a, b, p))
+  θ = geodesicbwd(a′, p′) - geodesicbwd(a′, b′)
+  s = T(ustrip(geodesicdistance(a′, p′)))
   sθ, cθ = sincosd(T(ustrip(θ)))
   s * cθ, s * sθ
 end
