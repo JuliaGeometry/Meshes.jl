@@ -595,6 +595,17 @@ end
   s3 = Segment(s1(T(0.8)), s1(T(0.9)))
   @test intersection(s2, s3) |> type == NotIntersecting
 
+  s1 = Segment(latlon(0, 0), latlon(0, 10))
+  s2 = Segment(latlon(0, 0), latlon(0, -5))
+  @test intersection(s1, s2) |> type == CornerTouching
+  @test s1 ∩ s2 == latlon(0, 0)
+  s2 = Segment(latlon(0, 10), latlon(10, 10))
+  @test intersection(s1, s2) |> type == CornerTouching
+  @test s1 ∩ s2 == s2 ∩ s1 == latlon(0, 10)
+  s2 = Segment(latlon(-5, 10), latlon(5, 10))
+  @test intersection(s1, s2) |> type == EdgeTouching
+  @test s1 ∩ s2 == s2 ∩ s1 == latlon(0, 10)
+
   # meridians, whose geodesics meet at the poles
   s1 = Segment(latlon(-1.2, 0), latlon(1, 0))
   s2 = Segment(latlon(-1.2, 1), latlon(1, 1))
@@ -602,6 +613,45 @@ end
   s1 = Segment(latlon(68, -33), latlon(87, -33))
   s2 = Segment(latlon(68, -73), latlon(87, -73))
   @test intersection(s1, s2) |> type == NotIntersecting
+
+  # endpoints nearly opposite on the ellipsoid
+  s1 = Segment(latlon(3, -41), latlon(-3, 138.9))
+  s2 = Segment(latlon(11, 25), latlon(-11.2, -155.3))
+  @test intersection(s1, s2) |> type == NotIntersecting
+
+  # geodesics on top of each other, with the cases in degrees along
+  # the equator from the tests of the Intersect class in GeographicLib
+  m = ustrip(length(Segment(latlon(0, 0), latlon(0, 1))))
+  for (x₁, x₂, y₁, y₂, x, y) in [
+    (0, 40, -20, -10, -5, 15),
+    (0, 40, -10, 0, 0, 10),
+    (0, 40, -8, 2, 1, 9),
+    (0, 40, -2, 8, 4, 6),
+    (0, 40, 0, 10, 5, 5),
+    (0, 40, 2, 12, 7, 5),
+    (0, 40, 15, 25, 20, 5),
+    (0, 40, 30, 40, 35, 5),
+    (0, 40, 32, 42, 36, 4),
+    (0, 40, 38, 48, 39, 1),
+    (0, 40, 40, 50, 40, 0),
+    (0, 40, 50, 60, 45, -5),
+    (40, 0, -20, -10, 45, 15),
+    (40, 0, -10, 0, 40, 10),
+    (40, 0, -8, 2, 39, 9),
+    (40, 0, -2, 8, 36, 6),
+    (40, 0, 0, 10, 35, 5),
+    (40, 0, 2, 12, 33, 5),
+    (40, 0, 15, 25, 20, 5),
+    (40, 0, 30, 40, 5, 5),
+    (40, 0, 32, 42, 4, 4),
+    (40, 0, 38, 48, 1, 1),
+    (40, 0, 40, 50, 0, 0),
+    (40, 0, 50, 60, -5, -5)
+  ]
+    a, b, c, d = latlon(0, x₁), latlon(0, x₂), latlon(0, y₁), latlon(0, y₂)
+    @test all(isapprox.(Meshes.geodesicparameters(a, b, c, d), (x * m, y * m), atol=ustrip(τ)))
+    @test all(isapprox.(Meshes.geodesicparameters(c, d, a, b), (y * m, x * m), atol=ustrip(τ)))
+  end
 
   # utils
   @test Meshes._sort4vals(2.5, 1.4, 1.1, 2.0) == (1.4, 2.0)
