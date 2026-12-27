@@ -38,11 +38,11 @@ function clip(subject, other, method::GreinerHormannClipping)
     obox = boundingbox(other)
     intersects(sbox, obox) || return nothing
 
-    flags, s = _ghprune(subject, obox)
-    flags || return nothing
+    sflag, s = _ghprune(subject, obox)
+    sflag || return nothing
 
-    flago, o = _ghprune(other, sbox)
-    flago || return nothing
+    oflag, o = _ghprune(other, sbox)
+    oflag || return nothing
 
     srings = _ghunionrings(s)
     orings = _ghunionrings(o)
