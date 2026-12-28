@@ -37,6 +37,13 @@ function intersection(f, seg₁::Segment, seg₂::Segment)
     end
   end
 
+  _segintersection(f, seg₁, seg₂)
+end
+
+function _segintersection(f, seg₁::Segment, seg₂::Segment)
+  a, b = vertices(seg₁)
+  c, d = vertices(seg₂)
+
   l₁ = ustrip(length(seg₁))
   l₂ = ustrip(length(seg₂))
   b₀ = a + 1 / l₁ * (b - a)
@@ -93,6 +100,54 @@ function intersection(f, seg₁::Segment, seg₂::Segment)
     else
       return @IT Crossing seg₁(λ₁ / l₁) f # CASE 1: equal to seg₂(λ₂/l₂)
     end
+  end
+end
+
+function _segintersection(f, seg₁::Segment{🌐}, seg₂::Segment{🌐})
+  a, b = vertices(seg₁)
+  c, d = vertices(seg₂)
+
+  # vertices of seg₂ in the CRS of seg₁, so that
+  # lengths are measured on the same ellipsoid
+  crs = manifoldcrs(a)
+  c′, d′ = map(p -> Point(convert(crs, coords(p))), (c, d))
+
+  l₁ = ustrip(length(seg₁))
+  l₂ = ustrip(length(Segment(c′, d′)))
+  τ = geoatol(seg₁)
+
+  # segments at a pole can have different longitudes at their ends
+  l₁ ≤ τ && return intersection(f, Segment(a, a), seg₂)
+  l₂ ≤ τ && return intersection(f, seg₁, Segment(c, c))
+
+  # endpoints that lie on the other segment, as in ∈, and their positions
+  # along it, measured from its start, from which the shortest way to any
+  # of its points runs along it
+  λa, ina = onsegment(c′, d′, l₂, a, τ)
+  λb, inb = onsegment(c′, d′, l₂, b, τ)
+  λc, inc = onsegment(a, b, l₁, c′, τ)
+  λd, ind = onsegment(a, b, l₁, d′, τ)
+
+  # stretch of seg₁ between the endpoints on the other segment
+  ∞ = typemax(l₁)
+  t₁ = min(ina ? zero(l₁) : ∞, inb ? l₁ : ∞, inc ? clamp(λc, 0, l₁) : ∞, ind ? clamp(λd, 0, l₁) : ∞)
+  t₂ = max(ina ? zero(l₁) : -∞, inb ? l₁ : -∞, inc ? clamp(λc, 0, l₁) : -∞, ind ? clamp(λd, 0, l₁) : -∞)
+
+  if t₁ == ∞
+    λ₁, λ₂ = geodesicparameters(a, b, c′, d′)
+    if 0 < λ₁ < l₁ && 0 < λ₂ < l₂
+      @IT Crossing seg₁(λ₁ / l₁) f # CASE 1
+    else
+      @IT NotIntersecting nothing f # CASE 5
+    end
+  elseif t₂ - t₁ > τ && last(onsegment(c′, d′, l₂, seg₁((t₁ + t₂) / 2 / l₁), τ))
+    @IT Overlapping Segment(seg₁(t₁ / l₁), seg₁(t₂ / l₁)) f # CASE 4
+  elseif ina && (λa ≤ τ || λa ≥ l₂ - τ)
+    @IT CornerTouching a f # CASE 3
+  elseif inb && (λb ≤ τ || λb ≥ l₂ - τ)
+    @IT CornerTouching b f # CASE 3
+  else
+    @IT EdgeTouching (ina ? a : inb ? b : inc ? c : d) f # CASE 2
   end
 end
 

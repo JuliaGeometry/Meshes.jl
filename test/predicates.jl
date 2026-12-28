@@ -121,6 +121,15 @@ end
   @test cart(1, 1, 1) ∉ t
 
   # tests for LatLon
+  s = Segment(latlon(45, 0), latlon(45, 10))
+  @test latlon(45, 0) ∈ s
+  @test latlon(45, 10) ∈ s
+  @test s(T(0.3)) ∈ s
+  @test latlon(45.10958912530636, 5) ∈ s
+  @test latlon(45, 5) ∉ s
+  @test latlon(45, 11) ∉ s
+  @test latlon(45, -1) ∉ s
+
   box = Box(latlon(48.0110, 11.2930), latlon(48.2511, 11.8650))
   @test latlon(48.1, 11.5) ∈ box
   @test latlon(48.034642451455, 10.94121275924084) ∉ box
@@ -716,6 +725,15 @@ end
   @test intersects(r2, q)
   @test intersects(r1, b)
   @test intersects(r2, b)
+
+  # geodesic segments on the ellipsoid
+  s1 = Segment(latlon(60, 0), latlon(60, 90))
+  s2 = Segment(latlon(55, 45), latlon(70, 45))
+  s3 = Segment(latlon(55, 45), latlon(65, 45))
+  @test intersects(s1, s2)
+  @test intersects(s2, s1)
+  @test !intersects(s1, s3)
+  @test intersects(Rope(vertices(s1)...), Rope(vertices(s2)...))
 
   # performance test
   b1 = Box(cart(0, 0), cart(3, 3))

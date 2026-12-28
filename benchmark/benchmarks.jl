@@ -1,5 +1,6 @@
 using BenchmarkTools
 using Meshes
+using CoordRefSystems
 using Unitful
 using LinearAlgebra
 
@@ -13,6 +14,8 @@ box3 = Box((2.0, 2.0), (3.0, 3.0))
 sphere = Sphere((0, 0), 1)
 seg1 = Segment((1, 2, 3), (4, 6, 5))
 seg2 = Segment((7, 1, 5), (2, 3, 8))
+seg3 = Segment(Point(LatLon(60, 0)), Point(LatLon(60, 90)))
+seg4 = Segment(Point(LatLon(55, 45)), Point(LatLon(70, 45)))
 rope1 = Rope([(i, i % 2) for i in 0:50])
 ring1 = Ring([sphere(t) for t in range(0.1, 1.0, length=5)])
 ring2 = Ring([sphere(t) for t in range(0.1, 1.0, length=1500)])
@@ -122,6 +125,7 @@ SUITE["intersects"]["triangle-tetrahedron"] = @benchmarkable intersects($tri, $t
 SUITE["intersection"] = BenchmarkGroup()
 
 SUITE["intersection"]["ray-triangle"] = @benchmarkable intersection($ray, $tri)
+SUITE["intersection"]["segment-segment"]["latlon"] = @benchmarkable intersection($seg3, $seg4)
 
 SUITE["intersection"]["multi-polygon"] = @benchmarkable intersection($multi1, $poly3)
 SUITE["intersection"]["multi-multi"] = @benchmarkable intersection($multi1, $multi2)

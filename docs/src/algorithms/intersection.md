@@ -2,6 +2,7 @@
 
 ```@example intersection
 using Meshes # hide
+using CoordRefSystems # hide
 import CairoMakie as Mke # hide
 ```
 
@@ -70,6 +71,17 @@ intersection(seg₁, seg₂) do I
     return 3
   end
 end
+```
+
+On the ellipsoid, the segments are geodesics. The first segment
+below bulges toward the north pole, so the segments cross north
+of 60° of latitude:
+
+```@example intersection
+seg₃ = Segment(Point(LatLon(60, 0)), Point(LatLon(60, 90)))
+seg₄ = Segment(Point(LatLon(55, 45)), Point(LatLon(70, 45)))
+
+seg₃ ∩ seg₄
 ```
 
 In summary, the following functions and types are related to the `∩` operator:
