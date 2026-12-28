@@ -726,6 +726,15 @@ end
   @test intersects(r1, b)
   @test intersects(r2, b)
 
+  # geodesic segments on the ellipsoid
+  s1 = Segment(latlon(60, 0), latlon(60, 90))
+  s2 = Segment(latlon(55, 45), latlon(70, 45))
+  s3 = Segment(latlon(55, 45), latlon(65, 45))
+  @test intersects(s1, s2)
+  @test intersects(s2, s1)
+  @test !intersects(s1, s3)
+  @test intersects(Rope(vertices(s1)...), Rope(vertices(s2)...))
+
   # performance test
   b1 = Box(cart(0, 0), cart(3, 3))
   b2 = Box(cart(2, 2), cart(5, 5))
