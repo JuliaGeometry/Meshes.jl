@@ -153,7 +153,7 @@ function _geoparams(🌎, ::Type{T}) where {T}
   # tolerance and starting points of the iterations, where d₁ replaces
   # the distance from the pole to its semi-conjugate point used in
   # GeographicLib, which is within 0.5% of it on all ellipsoids in CoordRefSystems.jl
-  (; R, ε, tol=d * ε^(3 // 4), δ=d * ε^(1 // 5), t₁=T(π) * b, d₁=d / 2, ℓ=R / 4)
+  (; R, ε, tol=d * eps(T)^(3 // 4), δ=d * eps(T)^(1 // 5), t₁=T(π) * b, d₁=d / 2, ℓ=R / 4)
 end
 
 # position along the geodesic X after walking the length s, the
