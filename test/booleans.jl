@@ -619,6 +619,41 @@ end
   s2 = Segment(latlon(11, 25), latlon(-11.2, -155.3))
   @test intersection(s1, s2) |> type == NotIntersecting
 
+  # segments on the same geodesic that reach more than halfway around it
+  s1 = Segment(latlon(0, 0), latlon(0, 10))
+  s2 = Segment(latlon(0, 100), latlon(0, -100))
+  @test intersection(s1, s2) |> type == NotIntersecting
+  @test intersection(s2, s1) |> type == NotIntersecting
+  s1 = Segment(latlon(0, 0), latlon(0, 100))
+  s2 = Segment(latlon(0, -150), latlon(0, 50))
+  @test intersection(s1, s2) |> type == Overlapping
+  @test all(near.(vertices(s1 ∩ s2), (latlon(0, 50), latlon(0, 100))))
+  @test all(near.(vertices(s2 ∩ s1), (latlon(0, 100), latlon(0, 50))))
+  s1 = Segment(latlon(-12.085, 74.1873), latlon(80.4456, -11.6989))
+  s2 = Segment(latlon(-79.98869059334925, -179.36439338896264), latlon(10.97147877098932, 70.28737555948747))
+  @test intersection(s1, s2) |> type == Overlapping
+  @test all(near.(vertices(s1 ∩ s2), vertices(Segment(s1(0), s2(1)))))
+  @test all(near.(vertices(s2 ∩ s1), vertices(Segment(s1(0), s2(1)))))
+
+  # endpoint on the other segment, which meets it at a shallow angle
+  s1 = Segment(latlon(86.20484554929456, 101.77737267483752), latlon(-76.21661872790034, 89.37105098728137))
+  s2 = Segment(latlon(43.89645414770648, -88.61193461055052), latlon(-10.92171973307686, 91.87663429185045))
+  @test intersection(s1, s2) |> type == EdgeTouching
+  @test s1 ∩ s2 == s2 ∩ s1 == last(vertices(s2))
+
+  # segment at the pole with different longitudes at its ends
+  s1 = Segment(latlon(90, 0), latlon(90, 45))
+  s2 = Segment(latlon(80, 0), latlon(89, 180))
+  @test intersection(s1, s2) |> type == EdgeTouching
+  @test s1 ∩ s2 == s2 ∩ s1 == latlon(90, 0)
+
+  # segment in another datum, whose vertices are converted to the datum of the first
+  s1 = Segment(latlon(0, 0), latlon(0, 20))
+  c, d = map(lat -> Point(convert(LatLon{NAD27}, LatLon(T(lat), T(10)))), (-20, -0.00005))
+  s2 = Segment(c, d)
+  s3 = Segment(Point(convert(LatLon{WGS84Latest}, coords(c))), Point(convert(LatLon{WGS84Latest}, coords(d))))
+  @test type(intersection(s1, s2)) == type(intersection(s1, s3))
+
   # geodesics on top of each other, with the cases in degrees along
   # the equator from the tests of the Intersect class in GeographicLib
   m = ustrip(length(Segment(latlon(0, 0), latlon(0, 1))))

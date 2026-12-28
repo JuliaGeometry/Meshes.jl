@@ -107,56 +107,47 @@ function _segintersection(f, seg₁::Segment{🌐}, seg₂::Segment{🌐})
   a, b = vertices(seg₁)
   c, d = vertices(seg₂)
 
+  # vertices of seg₂ in the CRS of seg₁, so that
+  # lengths are measured on the same ellipsoid
+  crs = manifoldcrs(a)
+  c′, d′ = map(p -> Point(convert(crs, coords(p))), (c, d))
+
   l₁ = ustrip(length(seg₁))
-  l₂ = ustrip(length(seg₂))
+  l₂ = ustrip(length(Segment(c′, d′)))
   τ = geoatol(seg₁)
 
-  # positions of c and d along the geodesic of seg₁
-  λc, hc = alongacross(a, b, c)
-  λd, hd = alongacross(a, b, d)
+  # segments at a pole can have different longitudes at their ends
+  l₁ ≤ τ && return intersection(f, Segment(a, a), seg₂)
+  l₂ ≤ τ && return intersection(f, seg₁, Segment(c, c))
 
-  # distances from the geodesic of the longer segment,
-  # whose azimuth is more accurate
-  h₁, h₂ = l₁ ≥ l₂ ? (hc, hd) : (last(alongacross(c, d, a)), last(alongacross(c, d, b)))
+  # endpoints that lie on the other segment, as in ∈, and their positions
+  # along it, measured from its start, from which the shortest way to any
+  # of its points runs along it
+  λa, ina = onsegment(c′, d′, l₂, a, τ)
+  λb, inb = onsegment(c′, d′, l₂, b, τ)
+  λc, inc = onsegment(a, b, l₁, c′, τ)
+  λd, ind = onsegment(a, b, l₁, d′, τ)
 
-  if abs(h₁) ≤ τ && abs(h₂) ≤ τ # same geodesic
-    λc = mayberound(mayberound(λc, zero(λc), τ), l₁, τ)
-    λd = mayberound(mayberound(λd, zero(λd), τ), l₁, τ)
-    if (λc > l₁ && λd > l₁) || (λc < 0 && λd < 0)
-      return @IT NotIntersecting nothing f # CASE 5
-    elseif (λc == 0 && λd < 0) || (λd == 0 && λc < 0)
-      return @IT CornerTouching a f # CASE 3
-    elseif (λc == l₁ && λd > l₁) || (λd == l₁ && λc > l₁)
-      return @IT CornerTouching b f # CASE 3
+  # stretch of seg₁ between the endpoints on the other segment
+  ∞ = typemax(l₁)
+  t₁ = min(ina ? zero(l₁) : ∞, inb ? l₁ : ∞, inc ? clamp(λc, 0, l₁) : ∞, ind ? clamp(λd, 0, l₁) : ∞)
+  t₂ = max(ina ? zero(l₁) : -∞, inb ? l₁ : -∞, inc ? clamp(λc, 0, l₁) : -∞, ind ? clamp(λd, 0, l₁) : -∞)
+
+  if t₁ == ∞
+    λ₁, λ₂ = geodesicparameters(a, b, c′, d′)
+    if 0 < λ₁ < l₁ && 0 < λ₂ < l₂
+      @IT Crossing seg₁(λ₁ / l₁) f # CASE 1
     else
-      t₁, t₂ = _sort4vals(zero(λc), one(λc), λc / l₁, λd / l₁)
-      p₁ = seg₁(t₁)
-      p₂ = seg₁(t₂)
-      return @IT Overlapping Segment(p₁, p₂) f # CASE 4
+      @IT NotIntersecting nothing f # CASE 5
     end
+  elseif t₂ - t₁ > τ && last(onsegment(c′, d′, l₂, seg₁((t₁ + t₂) / 2 / l₁), τ))
+    @IT Overlapping Segment(seg₁(t₁ / l₁), seg₁(t₂ / l₁)) f # CASE 4
+  elseif ina && (λa ≤ τ || λa ≥ l₂ - τ)
+    @IT CornerTouching a f # CASE 3
+  elseif inb && (λb ≤ τ || λb ≥ l₂ - τ)
+    @IT CornerTouching b f # CASE 3
   else
-    λ₁, λ₂ = geodesicparameters(a, b, c, d)
-    λ₁ = mayberound(mayberound(λ₁, zero(λ₁), τ), l₁, τ)
-    λ₂ = mayberound(mayberound(λ₂, zero(λ₂), τ), l₂, τ)
-    if λ₁ < 0 || λ₂ < 0 || λ₁ > l₁ || λ₂ > l₂
-      return @IT NotIntersecting nothing f # CASE 5
-    elseif λ₁ == 0
-      if λ₂ == 0 || λ₂ == l₂
-        return @IT CornerTouching a f # CASE 3
-      else
-        return @IT EdgeTouching a f # CASE 2
-      end
-    elseif λ₁ == l₁
-      if λ₂ == 0 || λ₂ == l₂
-        return @IT CornerTouching b f # CASE 3
-      else
-        return @IT EdgeTouching b f # CASE 2
-      end
-    elseif λ₂ == 0 || λ₂ == l₂
-      return @IT EdgeTouching (λ₂ == 0 ? c : d) f # CASE 2
-    else
-      return @IT Crossing seg₁(λ₁ / l₁) f # CASE 1
-    end
+    @IT EdgeTouching (ina ? a : inb ? b : inc ? c : d) f # CASE 2
   end
 end
 

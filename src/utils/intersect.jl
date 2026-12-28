@@ -86,6 +86,18 @@ function alongacross(a::Point{🌐}, b::Point{🌐}, p::Point{🌐})
 end
 
 """
+    onsegment(a, b, l, p, τ)
+
+Compute the length walked along the geodesic segment `ab` of length `l`
+to the point closest to `p`, and tell if `p` lies on the segment up to
+the tolerance `τ`, as in `p ∈ Segment(a, b)`.
+"""
+function onsegment(a::Point{🌐}, b::Point{🌐}, l, p::Point{🌐}, τ)
+  λ, h = alongacross(a, b, p)
+  λ, abs(h) ≤ τ && -τ ≤ λ ≤ l + τ
+end
+
+"""
     geodesicparameters(a, b, c, d)
 
 Compute the signed lengths `λ₁` and `λ₂` walked along the geodesics from
